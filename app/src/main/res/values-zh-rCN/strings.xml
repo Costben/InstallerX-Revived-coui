@@ -116,6 +116,8 @@
     <string name="theme_settings_coui_ui_desc">ColorOS 17 设计语言</string>
     <string name="theme_settings_coui_custom_colors">自定义颜色</string>
     <string name="theme_settings_coui_custom_colors_desc">在 COUI 17 主题风格下自定义主题颜色</string>
+    <string name="theme_settings_coui_dialog">对话框形式安装器</string>
+    <string name="theme_settings_coui_dialog_desc">安装器以居中对话框显示，而不是底部面板</string>
     <string name="theme_settings_google_ui">Google Material 3</string>
     <string name="theme_settings_google_ui_desc">标准 Material Design 界面</string>
     <string name="theme_settings_miuix_os_version">Miuix UI 版本</string>

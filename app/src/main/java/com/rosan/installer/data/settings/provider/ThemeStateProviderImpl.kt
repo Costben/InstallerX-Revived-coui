@@ -60,6 +60,7 @@ class ThemeStateProviderImpl(appSettingsRepo: AppSettingsRepository, appScope: C
             useMiuixOs4 = prefs.useMiuixOs4,
             useMiuixMonet = prefs.useMiuixMonet,
             useCouiMonet = prefs.useCouiMonet,
+            useCouiDialog = prefs.useCouiDialog,
             useAppleFloatingBar = prefs.useAppleFloatingBar,
             seedColor = effectiveSeedColor,
             useBlur = prefs.useBlur,

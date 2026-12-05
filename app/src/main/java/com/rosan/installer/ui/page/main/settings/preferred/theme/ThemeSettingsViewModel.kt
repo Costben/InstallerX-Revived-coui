@@ -81,6 +81,7 @@ class ThemeSettingsViewModel(
             useMiuixOs4 = prefs.useMiuixOs4,
             useMiuixMonet = prefs.useMiuixMonet,
             useCouiMonet = prefs.useCouiMonet,
+            useCouiDialog = prefs.useCouiDialog,
             useAppleFloatingBar = prefs.useAppleFloatingBar,
             seedColor = effectiveSeedColor,
             availableColors = availableColors,
@@ -142,6 +143,10 @@ class ThemeSettingsViewModel(
 
             is ThemeSettingsAction.SetUseCouiMonet -> viewModelScope.launch {
                 updateSetting(BooleanSetting.UiUseCouiMonet, action.use)
+            }
+
+            is ThemeSettingsAction.SetUseCouiDialog -> viewModelScope.launch {
+                updateSetting(BooleanSetting.UiUseCouiDialog, action.use)
             }
 
             is ThemeSettingsAction.SetUseAppleFloatingBar -> viewModelScope.launch {

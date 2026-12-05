@@ -160,6 +160,14 @@ fun CouiThemeSettingsPage(
                             viewModel.dispatch(ThemeSettingsAction.SetUseCouiMonet(it))
                         },
                     )
+                    CouiSwitchWidget(
+                        title = stringResource(R.string.theme_settings_coui_dialog),
+                        description = stringResource(R.string.theme_settings_coui_dialog_desc),
+                        checked = uiState.useCouiDialog,
+                        onCheckedChange = {
+                            viewModel.dispatch(ThemeSettingsAction.SetUseCouiDialog(it))
+                        },
+                    )
                     AnimatedVisibility(
                         visible = uiState.useCouiMonet,
                         enter = fadeIn() + expandVertically(),

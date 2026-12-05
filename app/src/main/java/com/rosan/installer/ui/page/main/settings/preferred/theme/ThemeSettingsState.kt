@@ -25,6 +25,7 @@ data class ThemeSettingsState(
     val useMiuixOs4: Boolean = false,
     val useMiuixMonet: Boolean = false,
     val useCouiMonet: Boolean = false,
+    val useCouiDialog: Boolean = false,
     val useAppleFloatingBar: Boolean = false,
     val seedColor: Color = PresetColors[0].color,
     val availableColors: List<RawColor> = PresetColors,

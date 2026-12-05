@@ -52,6 +52,7 @@ class AppDataStore(private val dataStore: DataStore<Preferences>, private val js
         val UI_USE_MIUIX_OS4 = register(booleanPreferencesKey("ui_use_miuix_os4"), PreferenceValueType.BOOLEAN)
         val UI_USE_MIUIX_MONET = register(booleanPreferencesKey("ui_use_miui_x_monet"), PreferenceValueType.BOOLEAN)
         val UI_USE_COUI_MONET = register(booleanPreferencesKey("ui_use_coui_monet"), PreferenceValueType.BOOLEAN)
+        val UI_USE_COUI_DIALOG = register(booleanPreferencesKey("ui_use_coui_dialog"), PreferenceValueType.BOOLEAN)
         val UI_USE_APPLE_FLOATING_BAR = register(booleanPreferencesKey("ui_use_apple_floating_bar"), PreferenceValueType.BOOLEAN)
         val UI_DYN_COLOR_FOLLOW_PKG_ICON =
             register(booleanPreferencesKey("ui_dyn_color_follow_pkg_icon"), PreferenceValueType.BOOLEAN)

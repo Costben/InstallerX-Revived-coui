@@ -121,6 +121,8 @@
     <string name="theme_settings_coui_ui_desc">ColorOS 17 Design Language</string>
     <string name="theme_settings_coui_custom_colors">Custom Colors</string>
     <string name="theme_settings_coui_custom_colors_desc">Customize theme colors in COUI 17 style</string>
+    <string name="theme_settings_coui_dialog">Dialog Style Installer</string>
+    <string name="theme_settings_coui_dialog_desc">Show the installer as a centered dialog instead of a bottom panel</string>
     <string name="theme_settings_google_ui">Google Material 3</string>
     <string name="theme_settings_google_ui_desc">Standard Material Design UI</string>
     <string name="theme_settings_miuix_os_version">Miuix UI version</string>

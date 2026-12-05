@@ -22,6 +22,7 @@ sealed interface ThemeSettingsAction {
     data class SetUseMiuixOs4(val use: Boolean) : ThemeSettingsAction
     data class SetUseMiuixMonet(val use: Boolean) : ThemeSettingsAction
     data class SetUseCouiMonet(val use: Boolean) : ThemeSettingsAction
+    data class SetUseCouiDialog(val use: Boolean) : ThemeSettingsAction
     data class SetUseAppleFloatingBar(val use: Boolean) : ThemeSettingsAction
     data class SetDynColorFollowPkgIcon(val follow: Boolean) : ThemeSettingsAction
     data class SetDynColorFollowPkgIconForLiveActivity(val follow: Boolean) : ThemeSettingsAction

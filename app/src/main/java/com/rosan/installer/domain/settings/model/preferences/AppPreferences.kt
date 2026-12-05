@@ -90,6 +90,7 @@ data class AppPreferences(
     val useMiuixOs4: Boolean = false,
     val useMiuixMonet: Boolean,
     val useCouiMonet: Boolean,
+    val useCouiDialog: Boolean,
     val useAppleFloatingBar: Boolean,
     val seedColorInt: Int, // Stored as raw Int from DataStore
     val wallpaperSeedColorInt: Int,

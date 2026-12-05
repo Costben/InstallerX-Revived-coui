@@ -47,6 +47,7 @@ enum class BooleanSetting {
     UiUseMiuixOs4,
     UiUseMiuixMonet,
     UiUseCouiMonet,
+    UiUseCouiDialog,
     UiUseAppleFloatingBar,
     UiDynColorFollowPkgIcon,
     LiveActivityDynColorFollowPkgIcon,

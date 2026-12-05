@@ -14,7 +14,9 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -24,6 +26,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -86,6 +89,7 @@ import io.github.suqi8.coui.kmp.icon.extended.Info
 import io.github.suqi8.coui.kmp.icon.extended.Refresh
 import io.github.suqi8.coui.kmp.icon.extended.Settings
 import io.github.suqi8.coui.kmp.window.WindowBottomSheet
+import io.github.suqi8.coui.kmp.window.WindowDialog
 import io.github.suqi8.coui.kmp.window.WindowListPopup
 import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -244,6 +248,465 @@ fun CouiInstallerPage(
         }
     }
 
+    val startActionContent: @Composable () -> Unit = {
+        when (stage) {
+            is InstallerStage.Preparing,
+            is InstallerStage.InstallWaitingUnknownSource,
+            -> {
+                CouiBackButton(
+                    icon = COUIIcons.Close,
+                    contentDescription = stringResource(R.string.close),
+                    onClick = {
+                        dismissSheet {
+                            viewModel.dispatch(InstallerViewAction.Cancel)
+                        }
+                    },
+                )
+            }
+
+            is InstallerStage.InstallChoice -> {
+                if (isApkChoice) {
+                    CouiBackButton(
+                        icon = COUIIcons.Back,
+                        onClick = backToTypeChoice,
+                    )
+                } else if (uiState.navigatedFromPrepareToChoice && !returnedToTypeChoice) {
+                    CouiBackButton(
+                        icon = COUIIcons.Back,
+                        onClick = { viewModel.dispatch(InstallerViewAction.InstallPrepare) },
+                    )
+                } else {
+                    CouiBackButton(
+                        icon = COUIIcons.Close,
+                        contentDescription = stringResource(R.string.close),
+                        onClick = closeSheet,
+                    )
+                }
+            }
+
+            is InstallerStage.InstallConfirm -> {
+                CouiBackButton(
+                    icon = COUIIcons.Close,
+                    contentDescription = stringResource(R.string.close),
+                    onClick = {
+                        if (stage.isSelfSession) {
+                            viewModel.dispatch(InstallerViewAction.ApproveSession(stage.sessionId, false))
+                        } else {
+                            dismissSheet {
+                                viewModel.dispatch(InstallerViewAction.ApproveSession(stage.sessionId, false))
+                            }
+                        }
+                    },
+                )
+            }
+
+            is InstallerStage.InstallCompleted,
+            is InstallerStage.InstallFailed,
+            is InstallerStage.InstallSuccess,
+            is InstallerStage.UninstallReady,
+            is InstallerStage.UninstallSuccess,
+            is InstallerStage.UninstallFailed,
+            is InstallerStage.UnarchiveReady,
+            is InstallerStage.UnarchiveError,
+            is InstallerStage.UnarchiveFailed,
+            is InstallerStage.AnalyseFailed,
+            is InstallerStage.ResolveFailed,
+            -> {
+                CouiBackButton(
+                    icon = COUIIcons.Close,
+                    contentDescription = stringResource(R.string.close),
+                    onClick = {
+                        if (uiState.isDismissible) {
+                            dismissSheet {
+                                viewModel.dispatch(InstallerViewAction.Close)
+                            }
+                        }
+                    },
+                )
+            }
+
+            is InstallerStage.InstallPrepare -> {
+                val showBackIcon = showSettings || showPermissions || preparedFromTypeChoice
+                CouiBackButton(
+                    icon = if (showBackIcon) COUIIcons.Back else COUIIcons.Close,
+                    contentDescription = stringResource(if (showBackIcon) R.string.back else R.string.close),
+                    onClick = {
+                        if (showSettings) {
+                            viewModel.dispatch(InstallerViewAction.HideMiuixSheetRightActionSettings)
+                        } else if (showPermissions) {
+                            viewModel.dispatch(InstallerViewAction.HideMiuixPermissionList)
+                        } else if (preparedFromTypeChoice) {
+                            backToTypeChoice()
+                        } else {
+                            dismissSheet {
+                                viewModel.dispatch(InstallerViewAction.Close)
+                            }
+                        }
+                    },
+                )
+            }
+
+            is InstallerStage.InstallExtendedMenu -> {
+                CouiBackButton(
+                    icon = COUIIcons.Back,
+                    onClick = { viewModel.dispatch(InstallerViewAction.InstallPrepare) },
+                )
+            }
+
+            else -> {}
+        }
+    }
+
+    val endActionContent: @Composable () -> Unit = {
+        when (stage) {
+            is InstallerStage.InstallPrepare -> {
+                if (!showSettings && !showPermissions) {
+                    CouiToolbarActionButton(
+                        icon = COUIIcons.Settings,
+                        contentDescription = stringResource(R.string.installer_settings),
+                        onClick = {
+                            viewModel.dispatch(InstallerViewAction.ShowMiuixSheetRightActionSettings)
+                        },
+                    )
+                } else {
+                    Spacer(Modifier.size(40.dp))
+                }
+            }
+
+            is InstallerStage.InstallSuccess -> {
+                CouiToolbarActionButton(
+                    icon = COUIIcons.Info,
+                    contentDescription = stringResource(R.string.installer_settings),
+                    onClick = {
+                        if (packageName.isNotEmpty()) {
+                            val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+                                .setData(Uri.fromParts("package", packageName, null))
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            context.startActivity(intent)
+                        }
+                        viewModel.dispatch(InstallerViewAction.Close)
+                    },
+                )
+            }
+
+            is InstallerStage.InstallingModule -> {
+                if (stage.isFinished) {
+                    CouiRebootListPopup(
+                        rootMode = uiState.rootMode,
+                        onReboot = { reason ->
+                            viewModel.dispatch(InstallerViewAction.Reboot(reason))
+                        },
+                    )
+                }
+            }
+
+            else -> {}
+        }
+    }
+
+    val sheetContent: @Composable () -> Unit = {
+        AnimatedContent(
+            targetState = stage.javaClass,
+            label = "CouiSheetContentAnimation",
+            transitionSpec = {
+                fadeIn(animationSpec = tween(durationMillis = 150)) togetherWith
+                    fadeOut(animationSpec = tween(durationMillis = 150))
+            },
+        ) { _ ->
+            when (stage) {
+                is InstallerStage.InstallConfirm -> {
+                    CouiInstallConfirmContent(
+                        viewModel = viewModel,
+                        onCancel = {
+                            if (stage.isSelfSession) {
+                                viewModel.dispatch(
+                                    InstallerViewAction.ApproveSession(stage.sessionId, false),
+                                )
+                            } else {
+                                dismissSheet {
+                                    viewModel.dispatch(
+                                        InstallerViewAction.ApproveSession(stage.sessionId, false),
+                                    )
+                                }
+                            }
+                        },
+                        onConfirm = {
+                            if (stage.isSelfSession) {
+                                viewModel.dispatch(
+                                    InstallerViewAction.ApproveSession(stage.sessionId, true),
+                                )
+                            } else {
+                                dismissSheet {
+                                    viewModel.dispatch(
+                                        InstallerViewAction.ApproveSession(stage.sessionId, true),
+                                    )
+                                }
+                            }
+                        },
+                    )
+                }
+
+                is InstallerStage.InstallChoice -> {
+                    CouiInstallChoiceContent(
+                        viewModel = viewModel,
+                        selectionMode = selectionMode,
+                        onSelectionModeChange = { selectionMode = it },
+                        onSelectMixedModuleType = { isModule ->
+                            analysisResults.flatMap { it.appEntities }
+                                .filter { (it.app is AppEntity.ModuleEntity) != isModule && it.selected }
+                                .forEach { entity ->
+                                    viewModel.dispatch(InstallerViewAction.ToggleSelection(entity.app.packageName, entity, true))
+                                }
+                            val target = analysisResults.flatMap { it.appEntities }
+                                .firstOrNull { (it.app is AppEntity.ModuleEntity) == isModule }
+                            if (target != null && !target.selected) {
+                                viewModel.dispatch(InstallerViewAction.ToggleSelection(target.app.packageName, target, true))
+                            }
+                            preparedFromTypeChoice = true
+                            viewModel.dispatch(InstallerViewAction.InstallPrepare)
+                        },
+                        onBackToTypeChoice = backToTypeChoice,
+                        onCancel = closeSheet,
+                    )
+                }
+
+                is InstallerStage.InstallExtendedMenu -> {
+                    CouiInstallExtendedMenuContent(viewModel = viewModel)
+                }
+
+                is InstallerStage.InstallPrepare -> {
+                    AnimatedContent(
+                        targetState = when {
+                            showSettings -> 1
+                            showPermissions -> 2
+                            else -> 0
+                        },
+                        label = "CouiPrepareSubPageAnimation",
+                        transitionSpec = {
+                            fadeIn(animationSpec = tween(durationMillis = 150)) togetherWith
+                                fadeOut(animationSpec = tween(durationMillis = 150))
+                        },
+                    ) { target ->
+                        when (target) {
+                            1 -> CouiPrepareSettingsContent(viewModel = viewModel)
+
+                            2 -> CouiInstallPreparePermissionContent(
+                                viewModel = viewModel,
+                                onBack = { viewModel.dispatch(InstallerViewAction.HideMiuixPermissionList) },
+                            )
+
+                            else -> CouiInstallPrepareContent(
+                                viewModel = viewModel,
+                                appInfo = appInfoState,
+                                onCancel = closeSheet,
+                                onInstall = {
+                                    viewModel.dispatch(InstallerViewAction.Install(triggerAuth = true))
+                                    if (settings.autoSilentInstall && !viewModel.isInstallingModule) {
+                                        dismissSheet { viewModel.dispatch(InstallerViewAction.Background) }
+                                    }
+                                },
+                                onLongInstall = if (settings.longClickBackgroundInstall) {
+                                    {
+                                        viewModel.dispatch(InstallerViewAction.Install(triggerAuth = true))
+                                        if (!viewModel.isInstallingModule) {
+                                            dismissSheet { viewModel.dispatch(InstallerViewAction.Background) }
+                                        }
+                                    }
+                                } else {
+                                    null
+                                },
+                            )
+                        }
+                    }
+                }
+
+                is InstallerStage.Preparing -> {
+                    CouiInstallPreparingContent(
+                        viewModel = viewModel,
+                        onBackground = {
+                            dismissSheet { viewModel.dispatch(InstallerViewAction.Background) }
+                        },
+                    )
+                }
+
+                is InstallerStage.InstallWaitingUnknownSource -> {
+                    val sourceAppLabel = uiState.unknownSourcePermissionAppLabel
+                        ?: uiState.initiatorAppLabel
+                        ?: stringResource(R.string.installer_label_unknown)
+                    val showPermissionAction = rememberUnknownSourcePermissionActionVisible(
+                        isWaitingUnknownSource = true,
+                    )
+                    CouiInstallPreparingContent(
+                        viewModel = viewModel,
+                        onBackground = {
+                            viewModel.dispatch(InstallerViewAction.RequestUnknownSourcePermission)
+                        },
+                        descriptionText = stringResource(
+                            R.string.installer_waiting_unknown_source_desc,
+                            sourceAppLabel,
+                        ),
+                        buttonTextRes = R.string.suggestion_allow_unknown_source,
+                        showButton = showPermissionAction,
+                    )
+                }
+
+                is InstallerStage.Installing -> {
+                    CouiInstallingContent(
+                        stage = stage,
+                        appInfo = appInfoState,
+                        onButtonClick = {
+                            if (!settings.disableNotificationOnDismiss) {
+                                dismissSheet { viewModel.dispatch(InstallerViewAction.Background) }
+                            }
+                        },
+                    )
+                }
+
+                is InstallerStage.InstallSuccess -> {
+                    CouiInstallSuccessContent(
+                        appInfo = appInfoState,
+                        viewModel = viewModel,
+                        closeSessionCountDown = settings.closeSessionCountDown,
+                        onClose = closeSheet,
+                    )
+                }
+
+                is InstallerStage.InstallCompleted -> {
+                    CouiInstallCompletedContent(
+                        results = stage.results,
+                        onClose = closeSheet,
+                    )
+                }
+
+                is InstallerStage.InstallFailed -> {
+                    if (error is ModuleInstallException) {
+                        CouiNonInstallFailedContent(
+                            error = error,
+                            onClose = closeSheet,
+                        )
+                    } else {
+                        CouiInstallFailedContent(
+                            appInfo = appInfoState,
+                            viewModel = viewModel,
+                            onClose = closeSheet,
+                        )
+                    }
+                }
+
+                is InstallerStage.InstallingModule -> {
+                    CouiInstallModuleContent(
+                        outputLines = stage.output,
+                        isFinished = stage.isFinished,
+                        onClose = closeSheet,
+                    )
+                }
+
+                is InstallerStage.UninstallReady -> {
+                    CouiUninstallPrepareContent(
+                        viewModel = viewModel,
+                        onCancel = closeSheet,
+                        onUninstall = { viewModel.dispatch(InstallerViewAction.Uninstall) },
+                    )
+                }
+
+                is InstallerStage.Uninstalling -> {
+                    CouiUninstallingContent(viewModel = viewModel)
+                }
+
+                is InstallerStage.UninstallSuccess -> {
+                    CouiUninstallSuccessContent(viewModel = viewModel, onClose = closeSheet)
+                }
+
+                is InstallerStage.UninstallFailed -> {
+                    CouiUninstallFailedContent(
+                        viewModel = viewModel,
+                        onClose = closeSheet,
+                    )
+                }
+
+                is InstallerStage.UnarchiveReady -> {
+                    CouiUnarchivePrepareContent(
+                        appLabel = stage.appLabel,
+                        installerLabel = stage.installerLabel,
+                        onCancel = closeSheet,
+                        onRestore = { viewModel.dispatch(InstallerViewAction.StartUnarchive) },
+                    )
+                }
+
+                is InstallerStage.Unarchiving -> {
+                    CouiLoadingContent(statusText = stringResource(R.string.unarchive_restoring))
+                }
+
+                is InstallerStage.UnarchiveError -> {
+                    CouiUnarchiveErrorContent(
+                        status = stage.status,
+                        requiredBytes = stage.requiredBytes,
+                        installerLabel = stage.installerLabel,
+                        onClose = closeSheet,
+                        onPrimaryAction = { viewModel.dispatch(InstallerViewAction.OpenUnarchiveErrorAction) },
+                    )
+                }
+
+                is InstallerStage.UnarchiveFailed -> {
+                    CouiNonInstallFailedContent(
+                        error = error,
+                        onClose = closeSheet,
+                    )
+                }
+
+                is InstallerStage.AnalyseFailed, is InstallerStage.ResolveFailed -> {
+                    CouiNonInstallFailedContent(
+                        error = error,
+                        onClose = closeSheet,
+                    )
+                }
+
+                is InstallerStage.Resolving, is InstallerStage.Analysing -> {
+                    CouiLoadingContent(
+                        statusText = if (stage is InstallerStage.Resolving) {
+                            stringResource(R.string.installer_resolving)
+                        } else {
+                            stringResource(R.string.installer_analysing)
+                        },
+                    )
+                }
+
+                else -> {
+                    CouiLoadingContent(statusText = stringResource(R.string.loading))
+                }
+            }
+        }
+    }
+
+    val requestDismiss: () -> Unit = {
+        if (uiState.isDismissible) {
+            if (stage is InstallerStage.InstallConfirm) {
+                dismissSheet {
+                    viewModel.dispatch(InstallerViewAction.ApproveSession(stage.sessionId, false))
+                }
+            } else {
+                dismissSheet {
+                    val disableNotif = settings.disableNotificationOnDismiss
+                    val isModule = stage is InstallerStage.InstallingModule
+                    val isUninstall =
+                        stage is InstallerStage.UninstallReady || stage is InstallerStage.UninstallResolveFailed ||
+                            stage is InstallerStage.UninstallSuccess || stage is InstallerStage.UninstallFailed
+                    val isUnarchive =
+                        stage is InstallerStage.UnarchiveReady || stage is InstallerStage.UnarchiveError ||
+                            stage is InstallerStage.UnarchiveFailed
+
+                    val action = if (isModule || disableNotif || isUninstall || isUnarchive) {
+                        InstallerViewAction.Close
+                    } else {
+                        InstallerViewAction.Background
+                    }
+
+                    viewModel.dispatch(action)
+                }
+            }
+        }
+    }
+
     CompositionLocalProvider(
         LocalInstallerColorScheme provides activeMd3ColorScheme,
     ) {
@@ -270,475 +733,50 @@ fun CouiInstallerPage(
                 WindowBlurEffect(useBlur = settings.useBlur, blurRadius = targetState)
             }
 
-            // Translucent InstallerActivity has an empty host window layer, so keep WindowBottomSheet
-            // opaque with authentic ColorOS panel colors while WindowBlurEffect blurs behind the sheet.
+            // Translucent InstallerActivity has an empty host window layer, so keep both shells
+            // opaque with authentic ColorOS panel colors while WindowBlurEffect blurs behind them.
             CompositionLocalProvider(LocalBlurEnabled provides false) {
-                WindowBottomSheet(
-                    show = showBottomSheet.value,
-                    backgroundColor = couiSheetBackgroundColor(),
-                    showDragHandle = true,
-                    startAction = {
-                        when (stage) {
-                            is InstallerStage.Preparing,
-                            is InstallerStage.InstallWaitingUnknownSource,
-                            -> {
-                                CouiBackButton(
-                                    icon = COUIIcons.Close,
-                                    contentDescription = stringResource(R.string.close),
-                                    onClick = {
-                                        dismissSheet {
-                                            viewModel.dispatch(InstallerViewAction.Cancel)
-                                        }
-                                    },
-                                )
-                            }
-
-                            is InstallerStage.InstallChoice -> {
-                                if (isApkChoice) {
-                                    CouiBackButton(
-                                        icon = COUIIcons.Back,
-                                        onClick = backToTypeChoice,
-                                    )
-                                } else if (uiState.navigatedFromPrepareToChoice && !returnedToTypeChoice) {
-                                    CouiBackButton(
-                                        icon = COUIIcons.Back,
-                                        onClick = { viewModel.dispatch(InstallerViewAction.InstallPrepare) },
-                                    )
-                                } else {
-                                    CouiBackButton(
-                                        icon = COUIIcons.Close,
-                                        contentDescription = stringResource(R.string.close),
-                                        onClick = closeSheet,
-                                    )
-                                }
-                            }
-
-                            is InstallerStage.InstallConfirm -> {
-                                CouiBackButton(
-                                    icon = COUIIcons.Close,
-                                    contentDescription = stringResource(R.string.close),
-                                    onClick = {
-                                        if (stage.isSelfSession) {
-                                            viewModel.dispatch(InstallerViewAction.ApproveSession(stage.sessionId, false))
-                                        } else {
-                                            dismissSheet {
-                                                viewModel.dispatch(InstallerViewAction.ApproveSession(stage.sessionId, false))
-                                            }
-                                        }
-                                    },
-                                )
-                            }
-
-                            is InstallerStage.InstallCompleted,
-                            is InstallerStage.InstallFailed,
-                            is InstallerStage.InstallSuccess,
-                            is InstallerStage.UninstallReady,
-                            is InstallerStage.UninstallSuccess,
-                            is InstallerStage.UninstallFailed,
-                            is InstallerStage.UnarchiveReady,
-                            is InstallerStage.UnarchiveError,
-                            is InstallerStage.UnarchiveFailed,
-                            is InstallerStage.AnalyseFailed,
-                            is InstallerStage.ResolveFailed,
-                            -> {
-                                CouiBackButton(
-                                    icon = COUIIcons.Close,
-                                    contentDescription = stringResource(R.string.close),
-                                    onClick = {
-                                        if (uiState.isDismissible) {
-                                            dismissSheet {
-                                                viewModel.dispatch(InstallerViewAction.Close)
-                                            }
-                                        }
-                                    },
-                                )
-                            }
-
-                            is InstallerStage.InstallPrepare -> {
-                                val showBackIcon = showSettings || showPermissions || preparedFromTypeChoice
-                                CouiBackButton(
-                                    icon = if (showBackIcon) COUIIcons.Back else COUIIcons.Close,
-                                    contentDescription = stringResource(if (showBackIcon) R.string.back else R.string.close),
-                                    onClick = {
-                                        if (showSettings) {
-                                            viewModel.dispatch(InstallerViewAction.HideMiuixSheetRightActionSettings)
-                                        } else if (showPermissions) {
-                                            viewModel.dispatch(InstallerViewAction.HideMiuixPermissionList)
-                                        } else if (preparedFromTypeChoice) {
-                                            backToTypeChoice()
-                                        } else {
-                                            dismissSheet {
-                                                viewModel.dispatch(InstallerViewAction.Close)
-                                            }
-                                        }
-                                    },
-                                )
-                            }
-
-                            is InstallerStage.InstallExtendedMenu -> {
-                                CouiBackButton(
-                                    icon = COUIIcons.Back,
-                                    onClick = { viewModel.dispatch(InstallerViewAction.InstallPrepare) },
-                                )
-                            }
-
-                            else -> {}
-                        }
-                    },
-                    endAction = {
-                        when (stage) {
-                            is InstallerStage.InstallPrepare -> {
-                                if (!showSettings && !showPermissions) {
-                                    CouiToolbarActionButton(
-                                        icon = COUIIcons.Settings,
-                                        contentDescription = stringResource(R.string.installer_settings),
-                                        onClick = {
-                                            viewModel.dispatch(InstallerViewAction.ShowMiuixSheetRightActionSettings)
-                                        },
-                                    )
-                                } else {
-                                    Spacer(Modifier.size(40.dp))
-                                }
-                            }
-
-                            is InstallerStage.InstallSuccess -> {
-                                CouiToolbarActionButton(
-                                    icon = COUIIcons.Info,
-                                    contentDescription = stringResource(R.string.installer_settings),
-                                    onClick = {
-                                        if (packageName.isNotEmpty()) {
-                                            val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
-                                                .setData(Uri.fromParts("package", packageName, null))
-                                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                            context.startActivity(intent)
-                                        }
-                                        viewModel.dispatch(InstallerViewAction.Close)
-                                    },
-                                )
-                            }
-
-                            is InstallerStage.InstallingModule -> {
-                                if (stage.isFinished) {
-                                    CouiRebootListPopup(
-                                        rootMode = uiState.rootMode,
-                                        onReboot = { reason ->
-                                            viewModel.dispatch(InstallerViewAction.Reboot(reason))
-                                        },
-                                    )
-                                }
-                            }
-
-                            else -> {}
-                        }
-                    },
-                    title = sheetTitle,
-                    insideMargin = DpSize(16.dp, 14.dp),
-                    allowDismiss = uiState.isDismissible,
-                    onDismissFinished = {
-                        val action = pendingDismissAction.value
-                        pendingDismissAction.value = null
-                        action?.invoke()
-                    },
-                    onDismissRequest = {
-                        if (uiState.isDismissible) {
-                            if (stage is InstallerStage.InstallConfirm) {
-                                dismissSheet {
-                                    viewModel.dispatch(InstallerViewAction.ApproveSession(stage.sessionId, false))
-                                }
-                                return@WindowBottomSheet
-                            }
-
-                            dismissSheet {
-                                val disableNotif = settings.disableNotificationOnDismiss
-                                val isModule = stage is InstallerStage.InstallingModule
-                                val isUninstall =
-                                    stage is InstallerStage.UninstallReady || stage is InstallerStage.UninstallResolveFailed ||
-                                        stage is InstallerStage.UninstallSuccess || stage is InstallerStage.UninstallFailed
-                                val isUnarchive =
-                                    stage is InstallerStage.UnarchiveReady || stage is InstallerStage.UnarchiveError ||
-                                        stage is InstallerStage.UnarchiveFailed
-
-                                val action = if (isModule || disableNotif || isUninstall || isUnarchive) {
-                                    InstallerViewAction.Close
-                                } else {
-                                    InstallerViewAction.Background
-                                }
-
-                                viewModel.dispatch(action)
-                            }
-                        }
-                    },
-                ) {
-                    AnimatedContent(
-                        targetState = stage.javaClass,
-                        label = "CouiSheetContentAnimation",
-                        transitionSpec = {
-                            fadeIn(animationSpec = tween(durationMillis = 150)) togetherWith
-                                fadeOut(animationSpec = tween(durationMillis = 150))
+                if (settings.useCouiDialog) {
+                    WindowDialog(
+                        show = showBottomSheet.value,
+                        backgroundColor = couiSheetBackgroundColor(),
+                        title = sheetTitle,
+                        insideMargin = DpSize(16.dp, 14.dp),
+                        onDismissFinished = {
+                            val action = pendingDismissAction.value
+                            pendingDismissAction.value = null
+                            action?.invoke()
                         },
-                    ) { _ ->
-                        when (stage) {
-                            is InstallerStage.InstallConfirm -> {
-                                CouiInstallConfirmContent(
-                                    viewModel = viewModel,
-                                    onCancel = {
-                                        if (stage.isSelfSession) {
-                                            viewModel.dispatch(
-                                                InstallerViewAction.ApproveSession(stage.sessionId, false),
-                                            )
-                                        } else {
-                                            dismissSheet {
-                                                viewModel.dispatch(
-                                                    InstallerViewAction.ApproveSession(stage.sessionId, false),
-                                                )
-                                            }
-                                        }
-                                    },
-                                    onConfirm = {
-                                        if (stage.isSelfSession) {
-                                            viewModel.dispatch(
-                                                InstallerViewAction.ApproveSession(stage.sessionId, true),
-                                            )
-                                        } else {
-                                            dismissSheet {
-                                                viewModel.dispatch(
-                                                    InstallerViewAction.ApproveSession(stage.sessionId, true),
-                                                )
-                                            }
-                                        }
-                                    },
-                                )
-                            }
-
-                            is InstallerStage.InstallChoice -> {
-                                CouiInstallChoiceContent(
-                                    viewModel = viewModel,
-                                    selectionMode = selectionMode,
-                                    onSelectionModeChange = { selectionMode = it },
-                                    onSelectMixedModuleType = { isModule ->
-                                        analysisResults.flatMap { it.appEntities }
-                                            .filter { (it.app is AppEntity.ModuleEntity) != isModule && it.selected }
-                                            .forEach { entity ->
-                                                viewModel.dispatch(InstallerViewAction.ToggleSelection(entity.app.packageName, entity, true))
-                                            }
-                                        val target = analysisResults.flatMap { it.appEntities }
-                                            .firstOrNull { (it.app is AppEntity.ModuleEntity) == isModule }
-                                        if (target != null && !target.selected) {
-                                            viewModel.dispatch(InstallerViewAction.ToggleSelection(target.app.packageName, target, true))
-                                        }
-                                        preparedFromTypeChoice = true
-                                        viewModel.dispatch(InstallerViewAction.InstallPrepare)
-                                    },
-                                    onBackToTypeChoice = backToTypeChoice,
-                                    onCancel = closeSheet,
-                                )
-                            }
-
-                            is InstallerStage.InstallExtendedMenu -> {
-                                CouiInstallExtendedMenuContent(viewModel = viewModel)
-                            }
-
-                            is InstallerStage.InstallPrepare -> {
-                                AnimatedContent(
-                                    targetState = when {
-                                        showSettings -> 1
-                                        showPermissions -> 2
-                                        else -> 0
-                                    },
-                                    label = "CouiPrepareSubPageAnimation",
-                                    transitionSpec = {
-                                        fadeIn(animationSpec = tween(durationMillis = 150)) togetherWith
-                                            fadeOut(animationSpec = tween(durationMillis = 150))
-                                    },
-                                ) { target ->
-                                    when (target) {
-                                        1 -> CouiPrepareSettingsContent(viewModel = viewModel)
-
-                                        2 -> CouiInstallPreparePermissionContent(
-                                            viewModel = viewModel,
-                                            onBack = { viewModel.dispatch(InstallerViewAction.HideMiuixPermissionList) },
-                                        )
-
-                                        else -> CouiInstallPrepareContent(
-                                            viewModel = viewModel,
-                                            appInfo = appInfoState,
-                                            onCancel = closeSheet,
-                                            onInstall = {
-                                                viewModel.dispatch(InstallerViewAction.Install(triggerAuth = true))
-                                                if (settings.autoSilentInstall && !viewModel.isInstallingModule) {
-                                                    dismissSheet { viewModel.dispatch(InstallerViewAction.Background) }
-                                                }
-                                            },
-                                            onLongInstall = if (settings.longClickBackgroundInstall) {
-                                                {
-                                                    viewModel.dispatch(InstallerViewAction.Install(triggerAuth = true))
-                                                    if (!viewModel.isInstallingModule) {
-                                                        dismissSheet { viewModel.dispatch(InstallerViewAction.Background) }
-                                                    }
-                                                }
-                                            } else {
-                                                null
-                                            },
-                                        )
-                                    }
-                                }
-                            }
-
-                            is InstallerStage.Preparing -> {
-                                CouiInstallPreparingContent(
-                                    viewModel = viewModel,
-                                    onBackground = {
-                                        dismissSheet { viewModel.dispatch(InstallerViewAction.Background) }
-                                    },
-                                )
-                            }
-
-                            is InstallerStage.InstallWaitingUnknownSource -> {
-                                val sourceAppLabel = uiState.unknownSourcePermissionAppLabel
-                                    ?: uiState.initiatorAppLabel
-                                    ?: stringResource(R.string.installer_label_unknown)
-                                val showPermissionAction = rememberUnknownSourcePermissionActionVisible(
-                                    isWaitingUnknownSource = true,
-                                )
-                                CouiInstallPreparingContent(
-                                    viewModel = viewModel,
-                                    onBackground = {
-                                        viewModel.dispatch(InstallerViewAction.RequestUnknownSourcePermission)
-                                    },
-                                    descriptionText = stringResource(
-                                        R.string.installer_waiting_unknown_source_desc,
-                                        sourceAppLabel,
-                                    ),
-                                    buttonTextRes = R.string.suggestion_allow_unknown_source,
-                                    showButton = showPermissionAction,
-                                )
-                            }
-
-                            is InstallerStage.Installing -> {
-                                CouiInstallingContent(
-                                    stage = stage,
-                                    appInfo = appInfoState,
-                                    onButtonClick = {
-                                        if (!settings.disableNotificationOnDismiss) {
-                                            dismissSheet { viewModel.dispatch(InstallerViewAction.Background) }
-                                        }
-                                    },
-                                )
-                            }
-
-                            is InstallerStage.InstallSuccess -> {
-                                CouiInstallSuccessContent(
-                                    appInfo = appInfoState,
-                                    viewModel = viewModel,
-                                    closeSessionCountDown = settings.closeSessionCountDown,
-                                    onClose = closeSheet,
-                                )
-                            }
-
-                            is InstallerStage.InstallCompleted -> {
-                                CouiInstallCompletedContent(
-                                    results = stage.results,
-                                    onClose = closeSheet,
-                                )
-                            }
-
-                            is InstallerStage.InstallFailed -> {
-                                if (error is ModuleInstallException) {
-                                    CouiNonInstallFailedContent(
-                                        error = error,
-                                        onClose = closeSheet,
-                                    )
-                                } else {
-                                    CouiInstallFailedContent(
-                                        appInfo = appInfoState,
-                                        viewModel = viewModel,
-                                        onClose = closeSheet,
-                                    )
-                                }
-                            }
-
-                            is InstallerStage.InstallingModule -> {
-                                CouiInstallModuleContent(
-                                    outputLines = stage.output,
-                                    isFinished = stage.isFinished,
-                                    onClose = closeSheet,
-                                )
-                            }
-
-                            is InstallerStage.UninstallReady -> {
-                                CouiUninstallPrepareContent(
-                                    viewModel = viewModel,
-                                    onCancel = closeSheet,
-                                    onUninstall = { viewModel.dispatch(InstallerViewAction.Uninstall) },
-                                )
-                            }
-
-                            is InstallerStage.Uninstalling -> {
-                                CouiUninstallingContent(viewModel = viewModel)
-                            }
-
-                            is InstallerStage.UninstallSuccess -> {
-                                CouiUninstallSuccessContent(viewModel = viewModel, onClose = closeSheet)
-                            }
-
-                            is InstallerStage.UninstallFailed -> {
-                                CouiUninstallFailedContent(
-                                    viewModel = viewModel,
-                                    onClose = closeSheet,
-                                )
-                            }
-
-                            is InstallerStage.UnarchiveReady -> {
-                                CouiUnarchivePrepareContent(
-                                    appLabel = stage.appLabel,
-                                    installerLabel = stage.installerLabel,
-                                    onCancel = closeSheet,
-                                    onRestore = { viewModel.dispatch(InstallerViewAction.StartUnarchive) },
-                                )
-                            }
-
-                            is InstallerStage.Unarchiving -> {
-                                CouiLoadingContent(statusText = stringResource(R.string.unarchive_restoring))
-                            }
-
-                            is InstallerStage.UnarchiveError -> {
-                                CouiUnarchiveErrorContent(
-                                    status = stage.status,
-                                    requiredBytes = stage.requiredBytes,
-                                    installerLabel = stage.installerLabel,
-                                    onClose = closeSheet,
-                                    onPrimaryAction = { viewModel.dispatch(InstallerViewAction.OpenUnarchiveErrorAction) },
-                                )
-                            }
-
-                            is InstallerStage.UnarchiveFailed -> {
-                                CouiNonInstallFailedContent(
-                                    error = error,
-                                    onClose = closeSheet,
-                                )
-                            }
-
-                            is InstallerStage.AnalyseFailed, is InstallerStage.ResolveFailed -> {
-                                CouiNonInstallFailedContent(
-                                    error = error,
-                                    onClose = closeSheet,
-                                )
-                            }
-
-                            is InstallerStage.Resolving, is InstallerStage.Analysing -> {
-                                CouiLoadingContent(
-                                    statusText = if (stage is InstallerStage.Resolving) {
-                                        stringResource(R.string.installer_resolving)
-                                    } else {
-                                        stringResource(R.string.installer_analysing)
-                                    },
-                                )
-                            }
-
-                            else -> {
-                                CouiLoadingContent(statusText = stringResource(R.string.loading))
-                            }
+                        onDismissRequest = requestDismiss,
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            startActionContent()
+                            Spacer(Modifier.weight(1f))
+                            endActionContent()
                         }
+                        sheetContent()
+                    }
+                } else {
+                    WindowBottomSheet(
+                        show = showBottomSheet.value,
+                        backgroundColor = couiSheetBackgroundColor(),
+                        showDragHandle = true,
+                        startAction = startActionContent,
+                        endAction = endActionContent,
+                        title = sheetTitle,
+                        insideMargin = DpSize(16.dp, 14.dp),
+                        allowDismiss = uiState.isDismissible,
+                        onDismissFinished = {
+                            val action = pendingDismissAction.value
+                            pendingDismissAction.value = null
+                            action?.invoke()
+                        },
+                        onDismissRequest = requestDismiss,
+                    ) {
+                        sheetContent()
                     }
                 }
             }

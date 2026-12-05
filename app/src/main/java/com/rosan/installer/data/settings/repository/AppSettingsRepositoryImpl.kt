@@ -174,6 +174,7 @@ class AppSettingsRepositoryImpl(
             useMiuixOs4 = prefs[AppDataStore.UI_USE_MIUIX_OS4] ?: false,
             useMiuixMonet = prefs[AppDataStore.UI_USE_MIUIX_MONET] ?: false,
             useCouiMonet = prefs[AppDataStore.UI_USE_COUI_MONET] ?: false,
+            useCouiDialog = prefs[AppDataStore.UI_USE_COUI_DIALOG] ?: false,
             useAppleFloatingBar = prefs[AppDataStore.UI_USE_APPLE_FLOATING_BAR] ?: false,
             seedColorInt = prefs[AppDataStore.THEME_SEED_COLOR] ?: DEFAULT_SEED_COLOR,
             wallpaperSeedColorInt = prefs[AppDataStore.THEME_WALLPAPER_SEED_COLOR] ?: 0,
@@ -283,6 +284,8 @@ class AppSettingsRepositoryImpl(
         BooleanSetting.UiUseMiuixMonet -> AppDataStore.UI_USE_MIUIX_MONET
 
         BooleanSetting.UiUseCouiMonet -> AppDataStore.UI_USE_COUI_MONET
+
+        BooleanSetting.UiUseCouiDialog -> AppDataStore.UI_USE_COUI_DIALOG
 
         BooleanSetting.UiUseAppleFloatingBar -> AppDataStore.UI_USE_APPLE_FLOATING_BAR
 

@@ -21,6 +21,7 @@ data class ThemeState(
     val useMiuixOs4: Boolean = false,
     val useMiuixMonet: Boolean = false,
     val useCouiMonet: Boolean = false,
+    val useCouiDialog: Boolean = false,
     val useAppleFloatingBar: Boolean = false,
     val seedColor: Int = 0xFF6750A4.toInt(),
     val useBlur: Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU,

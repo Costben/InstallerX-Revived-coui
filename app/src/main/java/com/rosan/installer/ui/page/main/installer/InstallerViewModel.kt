@@ -92,6 +92,7 @@ class InstallerViewModel(
         local.copy(
             viewSettings = local.viewSettings.copy(
                 useBlur = prefs.useBlur,
+                useCouiDialog = prefs.useCouiDialog,
                 closeSessionCountDown = prefs.closeSessionCountDown,
                 hideIdenticalComparisons = prefs.hideIdenticalInstallComparisons,
                 showExtendedMenu = prefs.showDialogInstallExtendedMenu,
