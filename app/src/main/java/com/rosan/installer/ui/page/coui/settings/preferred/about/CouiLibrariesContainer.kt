@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 InstallerX Revived contributors
+@file:OptIn(ExperimentalCOUIApi::class)
+
 package com.rosan.installer.ui.page.coui.settings.preferred.about
 
 import androidx.compose.foundation.clickable
@@ -34,11 +36,13 @@ import com.mikepenz.aboutlibraries.Libs
 import com.mikepenz.aboutlibraries.entity.Library
 import com.mikepenz.aboutlibraries.ui.compose.util.author
 import com.rosan.installer.R
-import io.github.suqi8.coui.kmp.basic.ButtonDefaults
 import io.github.suqi8.coui.kmp.basic.Card
 import io.github.suqi8.coui.kmp.basic.CardDefaults
 import io.github.suqi8.coui.kmp.basic.Text
-import io.github.suqi8.coui.kmp.basic.TextButton
+import io.github.suqi8.coui.kmp.core.ExperimentalCOUIApi
+import io.github.suqi8.coui.kmp.layout.DialogButtonBar
+import io.github.suqi8.coui.kmp.layout.DialogButtonBarAction
+import io.github.suqi8.coui.kmp.layout.DialogDefaults
 import io.github.suqi8.coui.kmp.theme.COUITheme
 import io.github.suqi8.coui.kmp.theme.LocalDismissState
 import io.github.suqi8.coui.kmp.window.WindowDialog
@@ -92,8 +96,9 @@ fun CouiLibrariesContainer(
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .padding(horizontal = DialogDefaults.insideMargin.width)
                         .weight(1f, fill = false),
-                    contentPadding = PaddingValues(bottom = 12.dp),
+                    contentPadding = PaddingValues(bottom = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     items(library.licenses.toList()) { license ->
@@ -123,27 +128,22 @@ fun CouiLibrariesContainer(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(20.dp))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    if (!library.website.isNullOrBlank()) {
-                        TextButton(
-                            modifier = Modifier.weight(1f),
-                            onClick = { uriHandler.openUri(library.website!!) },
+                DialogButtonBar(
+                    modifier = Modifier.padding(top = 8.dp),
+                    negative = if (!library.website.isNullOrBlank()) {
+                        DialogButtonBarAction(
                             text = stringResource(R.string.visit_home_page),
+                            onClick = { uriHandler.openUri(library.website!!) },
                         )
-                    }
-
-                    TextButton(
-                        modifier = Modifier.weight(1f),
-                        onClick = { dismissState?.invoke() },
+                    } else {
+                        null
+                    },
+                    positive = DialogButtonBarAction(
                         text = stringResource(R.string.close),
-                        colors = ButtonDefaults.textButtonColorsPrimary(),
-                    )
-                }
+                        onClick = { dismissState?.invoke() ?: run { showLicenseDialog = false } },
+                        recommended = true,
+                    ),
+                )
             }
         }
     }

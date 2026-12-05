@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 InstallerX Revived contributors
+@file:OptIn(ExperimentalCOUIApi::class)
+
 package com.rosan.installer.ui.page.coui.widgets
 
 import androidx.compose.foundation.background
@@ -36,12 +38,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rosan.installer.R
 import com.rosan.installer.ui.page.main.widget.chip.NoticeModel
-import io.github.suqi8.coui.kmp.basic.ButtonDefaults
 import io.github.suqi8.coui.kmp.basic.Icon
 import io.github.suqi8.coui.kmp.basic.TagView
 import io.github.suqi8.coui.kmp.basic.TagViewDefaults
 import io.github.suqi8.coui.kmp.basic.Text
-import io.github.suqi8.coui.kmp.basic.TextButton
+import io.github.suqi8.coui.kmp.core.ExperimentalCOUIApi
+import io.github.suqi8.coui.kmp.layout.DialogButtonBar
+import io.github.suqi8.coui.kmp.layout.DialogButtonBarAction
+import io.github.suqi8.coui.kmp.layout.DialogDefaults
 import io.github.suqi8.coui.kmp.theme.COUITheme
 import io.github.suqi8.coui.kmp.window.WindowDialog
 
@@ -117,9 +121,10 @@ fun CouiInfoChipGroup(
             onDismissRequest = { showDialog.value = false },
             onDismissFinished = { selectedNotice = null },
         ) {
-            Column {
+            Column(modifier = Modifier.fillMaxWidth()) {
                 SelectionContainer(
                     modifier = Modifier
+                        .padding(horizontal = DialogDefaults.insideMargin.width)
                         .heightIn(max = 360.dp)
                         .verticalScroll(rememberScrollState()),
                 ) {
@@ -129,12 +134,15 @@ fun CouiInfoChipGroup(
                         style = COUITheme.textStyles.body2,
                     )
                 }
-                Spacer(modifier = Modifier.height(20.dp))
-                TextButton(
-                    modifier = Modifier.fillMaxWidth(),
-                    text = stringResource(R.string.confirm),
-                    colors = ButtonDefaults.textButtonColorsPrimary(),
-                    onClick = { showDialog.value = false },
+
+                DialogButtonBar(
+                    modifier = Modifier.padding(top = 8.dp),
+                    negative = null,
+                    positive = DialogButtonBarAction(
+                        text = stringResource(R.string.confirm),
+                        onClick = { showDialog.value = false },
+                        recommended = true,
+                    ),
                 )
             }
         }

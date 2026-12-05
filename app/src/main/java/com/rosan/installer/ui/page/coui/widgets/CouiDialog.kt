@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 InstallerX Revived contributors
+@file:OptIn(ExperimentalCOUIApi::class)
+
 package com.rosan.installer.ui.page.coui.widgets
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -12,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -27,26 +27,31 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.rosan.installer.R
 import com.rosan.installer.domain.settings.model.preferences.GithubUpdateChannel
 import com.rosan.installer.domain.settings.model.preferences.RootMode
 import io.github.suqi8.coui.kmp.basic.BasicComponent
-import io.github.suqi8.coui.kmp.basic.ButtonDefaults
 import io.github.suqi8.coui.kmp.basic.Card
 import io.github.suqi8.coui.kmp.basic.CardDefaults
 import io.github.suqi8.coui.kmp.basic.CardListPosition
 import io.github.suqi8.coui.kmp.basic.Icon
 import io.github.suqi8.coui.kmp.basic.Text
-import io.github.suqi8.coui.kmp.basic.TextButton
 import io.github.suqi8.coui.kmp.basic.TextField
 import io.github.suqi8.coui.kmp.basic.TextFieldMode
+import io.github.suqi8.coui.kmp.core.ExperimentalCOUIApi
 import io.github.suqi8.coui.kmp.icon.COUIIcons
 import io.github.suqi8.coui.kmp.icon.basic.Check
 import io.github.suqi8.coui.kmp.icon.extended.Close
+import io.github.suqi8.coui.kmp.layout.AlertDialogButton
+import io.github.suqi8.coui.kmp.layout.DialogButtonBar
+import io.github.suqi8.coui.kmp.layout.DialogButtonBarAction
+import io.github.suqi8.coui.kmp.layout.DialogButtonBarDefaults
+import io.github.suqi8.coui.kmp.layout.DialogDefaults
 import io.github.suqi8.coui.kmp.theme.COUITheme
 import io.github.suqi8.coui.kmp.theme.LocalDismissState
+import io.github.suqi8.coui.kmp.window.WindowAlertDialog
 import io.github.suqi8.coui.kmp.window.WindowBottomSheet
 import io.github.suqi8.coui.kmp.window.WindowDialog
 
@@ -58,54 +63,23 @@ fun CouiUnsavedChangesDialog(
     errorMessages: List<String>,
 ) {
     val hasSpecificErrors = errorMessages.isNotEmpty()
-    val dialogTitle = if (hasSpecificErrors) {
-        stringResource(R.string.config_dialog_title_invalid)
-    } else {
-        stringResource(R.string.config_dialog_title_unsaved_changes)
-    }
 
-    WindowDialog(
+    WindowAlertDialog(
         show = showState.value,
-        onDismissRequest = onDismiss,
-        title = dialogTitle,
-    ) {
-        Column {
-            if (hasSpecificErrors) {
-                Column {
-                    errorMessages.forEach { message ->
-                        Text(
-                            text = message,
-                            color = COUITheme.colorScheme.onSurface,
-                        )
-                    }
-                }
-            } else {
-                Text(
-                    text = stringResource(R.string.config_dialog_message_unsaved_changes),
-                    color = COUITheme.colorScheme.onSurface,
-                )
-            }
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                TextButton(
-                    modifier = Modifier.weight(1f),
-                    onClick = onDismiss,
-                    text = stringResource(R.string.back),
-                )
-                TextButton(
-                    modifier = Modifier.weight(1f),
-                    onClick = onConfirm,
-                    text = stringResource(R.string.discard),
-                    colors = ButtonDefaults.textButtonColorsPrimary(),
-                )
-            }
-        }
-    }
+        onConfirm = onConfirm,
+        onCancel = onDismiss,
+        title = stringResource(
+            if (hasSpecificErrors) R.string.config_dialog_title_invalid else R.string.config_dialog_title_unsaved_changes,
+        ),
+        summary = if (hasSpecificErrors) {
+            errorMessages.joinToString("\n")
+        } else {
+            stringResource(R.string.config_dialog_message_unsaved_changes)
+        },
+        cancelText = stringResource(R.string.back),
+        confirmText = stringResource(R.string.discard),
+        recommendedButton = AlertDialogButton.Positive,
+    )
 }
 
 @Composable
@@ -117,9 +91,13 @@ fun CouiUpdateDialog(showState: MutableState<Boolean>, onDismiss: () -> Unit) {
         onDismissRequest = onDismiss,
         title = stringResource(R.string.get_update),
     ) {
-        Column {
+        Column(modifier = Modifier.fillMaxWidth()) {
             Card(
-                modifier = Modifier.padding(bottom = 12.dp),
+                modifier = Modifier.padding(
+                    start = DialogDefaults.insideMargin.width,
+                    end = DialogDefaults.insideMargin.width,
+                    bottom = 12.dp,
+                ),
                 colors = CardDefaults.defaultColors(
                     color = COUITheme.colorScheme.secondaryContainer,
                     contentColor = COUITheme.colorScheme.onSurface,
@@ -154,10 +132,13 @@ fun CouiUpdateDialog(showState: MutableState<Boolean>, onDismiss: () -> Unit) {
                     },
                 )
             }
-            TextButton(
-                modifier = Modifier.fillMaxWidth(),
-                onClick = onDismiss,
-                text = stringResource(R.string.cancel),
+
+            DialogButtonBar(
+                negative = null,
+                positive = DialogButtonBarAction(
+                    text = stringResource(R.string.cancel),
+                    onClick = onDismiss,
+                ),
             )
         }
     }
@@ -170,45 +151,30 @@ fun CouiUninstallConfirmationDialog(
     onConfirm: () -> Unit,
     keepData: Boolean,
 ) {
+    val message = if (keepData) {
+        stringResource(R.string.suggestion_uninstall_alert_dialog_confirm_uninstall_keep_data_message)
+    } else {
+        stringResource(R.string.suggestion_uninstall_alert_dialog_confirm_uninstall_no_data_message)
+    }
+
     WindowDialog(
         show = showState.value,
         onDismissRequest = onDismiss,
         title = stringResource(R.string.suggestion_uninstall_alert_dialog_confirm_action),
+        summary = message,
     ) {
-        Column {
-            val message = if (keepData) {
-                stringResource(R.string.suggestion_uninstall_alert_dialog_confirm_uninstall_keep_data_message)
-            } else {
-                stringResource(R.string.suggestion_uninstall_alert_dialog_confirm_uninstall_no_data_message)
-            }
-
-            Text(
-                text = message,
-                color = COUITheme.colorScheme.onSurface,
-            )
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                TextButton(
-                    modifier = Modifier.weight(1f),
-                    onClick = onDismiss,
-                    text = stringResource(R.string.cancel),
-                )
-                TextButton(
-                    modifier = Modifier.weight(1f),
-                    onClick = onConfirm,
-                    text = stringResource(R.string.confirm),
-                    colors = ButtonDefaults.textButtonColors(
-                        color = COUITheme.colorScheme.errorContainer,
-                        textColor = COUITheme.colorScheme.error,
-                    ),
-                )
-            }
-        }
+        DialogButtonBar(
+            negative = DialogButtonBarAction(
+                text = stringResource(R.string.cancel),
+                onClick = onDismiss,
+            ),
+            positive = DialogButtonBarAction(
+                text = stringResource(R.string.confirm),
+                onClick = onConfirm,
+                recommended = true,
+            ),
+            recommendColors = DialogButtonBarDefaults.dangerButtonColors(),
+        )
     }
 }
 
@@ -251,34 +217,23 @@ fun CouiErrorDisplaySheet(
                     .fillMaxWidth()
                     .weight(1f, fill = false),
             )
-            Spacer(modifier = Modifier.height(16.dp))
 
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 12.dp, bottom = 36.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                if (onRetry != null) {
-                    TextButton(
+            DialogButtonBar(
+                modifier = Modifier.padding(top = 12.dp, bottom = 20.dp),
+                negative = if (onRetry != null) {
+                    DialogButtonBarAction(
                         text = stringResource(R.string.cancel),
                         onClick = dismissSheet,
-                        modifier = Modifier.weight(1f),
-                    )
-                    TextButton(
-                        text = stringResource(R.string.retry),
-                        onClick = onRetry,
-                        modifier = Modifier.weight(1f),
-                        colors = ButtonDefaults.textButtonColorsPrimary(),
                     )
                 } else {
-                    TextButton(
-                        text = stringResource(R.string.close),
-                        onClick = dismissSheet,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-            }
+                    null
+                },
+                positive = DialogButtonBarAction(
+                    text = stringResource(if (onRetry != null) R.string.retry else R.string.close),
+                    onClick = onRetry ?: dismissSheet,
+                    recommended = true,
+                ),
+            )
         }
     }
 }
@@ -310,9 +265,8 @@ fun CouiRootImplementationDialog(
         show = showState.value,
         onDismissRequest = onDismiss,
         title = stringResource(R.string.lab_module_select_root_impl),
-        insideMargin = DpSize(0.dp, 24.dp),
     ) {
-        Column {
+        Column(modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 rootModes.forEach { impl ->
                     CouiSelectableRow(
@@ -323,58 +277,49 @@ fun CouiRootImplementationDialog(
                 }
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 24.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                TextButton(
-                    modifier = Modifier.weight(1f),
-                    onClick = onDismiss,
+            DialogButtonBar(
+                negative = DialogButtonBarAction(
                     text = stringResource(R.string.cancel),
-                )
-                TextButton(
-                    modifier = Modifier.weight(1f),
+                    onClick = onDismiss,
+                ),
+                positive = DialogButtonBarAction(
+                    text = stringResource(R.string.confirm),
                     onClick = {
                         onConfirm(selectedImpl)
                         onDismiss()
                     },
-                    text = stringResource(R.string.confirm),
-                    colors = ButtonDefaults.textButtonColorsPrimary(),
-                )
-            }
+                    recommended = true,
+                ),
+            )
         }
     }
 }
 
 @Composable
 private fun CouiSelectableRow(text: String, isSelected: Boolean, onClick: () -> Unit) {
-    val backgroundColor = if (isSelected) COUITheme.colorScheme.tertiaryContainer else Color.Transparent
-    val contentColor = if (isSelected) COUITheme.colorScheme.onTertiaryContainer else COUITheme.colorScheme.onSurface
-    val indicatorColor = if (isSelected) COUITheme.colorScheme.primary else Color.Transparent
-
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .background(backgroundColor)
-            .padding(horizontal = 28.dp, vertical = 16.dp),
+            .padding(
+                horizontal = DialogDefaults.insideMargin.width,
+                vertical = 14.dp,
+            ),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Text(
             text = text,
-            color = contentColor,
+            style = COUITheme.textStyles.body1,
+            fontWeight = if (isSelected) FontWeight.Medium else FontWeight.Normal,
+            color = if (isSelected) COUITheme.colorScheme.primary else COUITheme.colorScheme.onBackground,
         )
 
         Icon(
             modifier = Modifier.size(20.dp),
             imageVector = COUIIcons.Basic.Check,
             contentDescription = if (isSelected) "Selected" else null,
-            tint = indicatorColor,
+            tint = if (isSelected) COUITheme.colorScheme.primary else Color.Transparent,
         )
     }
 }
@@ -393,37 +338,34 @@ fun CouiUninstallPackageDialog(
         onDismissRequest = onDismiss,
         title = stringResource(R.string.uninstall_enter_package_name),
     ) {
-        Column {
-            Spacer(modifier = Modifier.height(8.dp))
+        Column(modifier = Modifier.fillMaxWidth()) {
             TextField(
                 value = packageName,
                 onValueChange = { packageName = it },
+                modifier = Modifier.padding(horizontal = DialogDefaults.insideMargin.width),
                 backgroundMode = TextFieldMode.Line,
                 label = stringResource(R.string.config_package_name),
                 useLabelAsPlaceholder = true,
                 singleLine = true,
             )
-            Spacer(modifier = Modifier.height(24.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End),
-            ) {
-                TextButton(
-                    modifier = Modifier.weight(1f),
+
+            Spacer(modifier = Modifier.height(18.dp))
+
+            DialogButtonBar(
+                negative = DialogButtonBarAction(
                     text = stringResource(R.string.cancel),
                     onClick = onDismiss,
-                )
-                TextButton(
-                    modifier = Modifier.weight(1f),
+                ),
+                positive = DialogButtonBarAction(
                     text = stringResource(R.string.confirm),
+                    enabled = isConfirmEnabled,
                     onClick = {
                         onConfirm(packageName)
                         packageName = ""
                     },
-                    enabled = isConfirmEnabled,
-                    colors = ButtonDefaults.textButtonColorsPrimary(),
-                )
-            }
+                    recommended = true,
+                ),
+            )
         }
     }
 }
@@ -457,9 +399,8 @@ fun CouiGithubUpdateChannelSelectionDialog(
         show = showState.value,
         onDismissRequest = onDismiss,
         title = stringResource(R.string.lab_update_github_proxy),
-        insideMargin = DpSize(0.dp, 24.dp),
     ) {
-        Column {
+        Column(modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 channels.forEach { channel ->
                     CouiSelectableRow(
@@ -470,29 +411,20 @@ fun CouiGithubUpdateChannelSelectionDialog(
                 }
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 24.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                TextButton(
-                    modifier = Modifier.weight(1f),
-                    onClick = onDismiss,
+            DialogButtonBar(
+                negative = DialogButtonBarAction(
                     text = stringResource(R.string.cancel),
-                )
-                TextButton(
-                    modifier = Modifier.weight(1f),
+                    onClick = onDismiss,
+                ),
+                positive = DialogButtonBarAction(
+                    text = stringResource(R.string.confirm),
                     onClick = {
                         onConfirm(selectedChannel)
                         onDismiss()
                     },
-                    text = stringResource(R.string.confirm),
-                    colors = ButtonDefaults.textButtonColorsPrimary(),
-                )
-            }
+                    recommended = true,
+                ),
+            )
         }
     }
 }
@@ -512,37 +444,34 @@ fun CouiCustomGithubProxyUrlDialog(
         onDismissRequest = onDismiss,
         title = stringResource(R.string.lab_update_github_proxy_custom),
     ) {
-        Column {
-            Spacer(modifier = Modifier.height(8.dp))
+        Column(modifier = Modifier.fillMaxWidth()) {
             TextField(
                 value = url,
                 onValueChange = { url = it },
+                modifier = Modifier.padding(horizontal = DialogDefaults.insideMargin.width),
                 backgroundMode = TextFieldMode.Line,
                 label = "GHProxy URL",
                 useLabelAsPlaceholder = true,
                 singleLine = true,
             )
-            Spacer(modifier = Modifier.height(24.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End),
-            ) {
-                TextButton(
-                    modifier = Modifier.weight(1f),
+
+            Spacer(modifier = Modifier.height(18.dp))
+
+            DialogButtonBar(
+                negative = DialogButtonBarAction(
                     text = stringResource(R.string.cancel),
                     onClick = onDismiss,
-                )
-                TextButton(
-                    modifier = Modifier.weight(1f),
+                ),
+                positive = DialogButtonBarAction(
                     text = stringResource(R.string.confirm),
+                    enabled = isConfirmEnabled,
                     onClick = {
                         onConfirm(url)
                         onDismiss()
                     },
-                    enabled = isConfirmEnabled,
-                    colors = ButtonDefaults.textButtonColorsPrimary(),
-                )
-            }
+                    recommended = true,
+                ),
+            )
         }
     }
 }
@@ -561,38 +490,35 @@ fun CouiCustomAuthorizerDialog(
         onDismissRequest = onDismiss,
         title = stringResource(R.string.config_authorizer_customize),
     ) {
-        Column {
-            Spacer(modifier = Modifier.height(8.dp))
+        Column(modifier = Modifier.fillMaxWidth()) {
             TextField(
                 value = authorizer,
                 onValueChange = { authorizer = it },
+                modifier = Modifier.padding(horizontal = DialogDefaults.insideMargin.width),
                 backgroundMode = TextFieldMode.Line,
                 label = stringResource(R.string.config_authorizer_customize),
                 useLabelAsPlaceholder = true,
                 singleLine = false,
                 maxLines = 4,
             )
-            Spacer(modifier = Modifier.height(24.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End),
-            ) {
-                TextButton(
-                    modifier = Modifier.weight(1f),
+
+            Spacer(modifier = Modifier.height(18.dp))
+
+            DialogButtonBar(
+                negative = DialogButtonBarAction(
                     text = stringResource(R.string.cancel),
                     onClick = onDismiss,
-                )
-                TextButton(
-                    modifier = Modifier.weight(1f),
+                ),
+                positive = DialogButtonBarAction(
                     text = stringResource(R.string.confirm),
+                    enabled = authorizer.isNotBlank(),
                     onClick = {
                         onConfirm(authorizer)
                         onDismiss()
                     },
-                    enabled = authorizer.isNotBlank(),
-                    colors = ButtonDefaults.textButtonColorsPrimary(),
-                )
-            }
+                    recommended = true,
+                ),
+            )
         }
     }
 }

@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 InstallerX Revived contributors
+@file:OptIn(ExperimentalCOUIApi::class)
+
 package com.rosan.installer.ui.page.coui.settings.preferred
 
 import android.annotation.SuppressLint
@@ -71,9 +73,10 @@ import io.github.suqi8.coui.kmp.basic.SnackbarDuration
 import io.github.suqi8.coui.kmp.basic.SnackbarHostState
 import io.github.suqi8.coui.kmp.basic.SnackbarResult
 import io.github.suqi8.coui.kmp.basic.Text
-import io.github.suqi8.coui.kmp.basic.TextButton
+import io.github.suqi8.coui.kmp.core.ExperimentalCOUIApi
+import io.github.suqi8.coui.kmp.layout.AlertDialogButton
 import io.github.suqi8.coui.kmp.theme.COUITheme
-import io.github.suqi8.coui.kmp.window.WindowDialog
+import io.github.suqi8.coui.kmp.window.WindowAlertDialog
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
@@ -429,38 +432,17 @@ private fun CouiRestoreBackupConfirmDialog(
     onConfirm: () -> Unit,
 ) {
     val context = LocalContext.current
-    WindowDialog(
+    WindowAlertDialog(
         show = show,
-        onDismissRequest = onDismiss,
+        onConfirm = onConfirm,
+        onCancel = onDismiss,
         title = stringResource(R.string.backup_settings_restore_confirm_title),
-    ) {
-        Column {
-            Text(
-                text = preview?.formatBackupRestorePreview(context)
-                    ?: stringResource(R.string.backup_settings_restore_confirm_desc),
-                color = COUITheme.colorScheme.onSurface,
-            )
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                TextButton(
-                    modifier = Modifier.weight(1f),
-                    onClick = onDismiss,
-                    text = stringResource(R.string.cancel),
-                )
-                TextButton(
-                    modifier = Modifier.weight(1f),
-                    onClick = onConfirm,
-                    text = stringResource(R.string.confirm),
-                    colors = ButtonDefaults.textButtonColorsPrimary(),
-                )
-            }
-        }
-    }
+        summary = preview?.formatBackupRestorePreview(context)
+            ?: stringResource(R.string.backup_settings_restore_confirm_desc),
+        cancelText = stringResource(R.string.cancel),
+        confirmText = stringResource(R.string.confirm),
+        recommendedButton = AlertDialogButton.Positive,
+    )
 }
 
 @Composable
@@ -468,27 +450,16 @@ private fun CouiBackupValidationErrorDialog(
     errorText: String?,
     onDismiss: () -> Unit,
 ) {
-    WindowDialog(
+    WindowAlertDialog(
         show = errorText != null,
-        onDismissRequest = onDismiss,
+        onConfirm = onDismiss,
+        onCancel = onDismiss,
         title = stringResource(R.string.backup_settings_validation_failed_title),
-    ) {
-        Column {
-            Text(
-                text = errorText.orEmpty(),
-                color = COUITheme.colorScheme.onSurface,
-            )
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            TextButton(
-                modifier = Modifier.fillMaxWidth(),
-                onClick = onDismiss,
-                text = stringResource(R.string.confirm),
-                colors = ButtonDefaults.textButtonColorsPrimary(),
-            )
-        }
-    }
+        summary = errorText.orEmpty(),
+        cancelText = stringResource(R.string.cancel),
+        confirmText = stringResource(R.string.confirm),
+        recommendedButton = AlertDialogButton.Positive,
+    )
 }
 
 @Composable
@@ -497,42 +468,24 @@ private fun CouiHideLauncherIconWarningDialog(
     onDismiss: () -> Unit,
     onConfirm: () -> Unit,
 ) {
-    WindowDialog(
-        show = show,
-        onDismissRequest = onDismiss,
-        title = stringResource(R.string.warning),
-    ) {
-        Column {
-            Text(
-                text = stringResource(R.string.theme_settings_hide_launcher_icon_warning),
-                color = COUITheme.colorScheme.onSurface,
-            )
-            if (DeviceConfig.currentManufacturer == Manufacturer.XIAOMI) {
-                Text(
-                    text = stringResource(R.string.theme_settings_hide_launcher_icon_warning_xiaomi),
-                    color = COUITheme.colorScheme.onSurface,
-                )
-            }
-            Spacer(modifier = Modifier.height(24.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                TextButton(
-                    modifier = Modifier.weight(1f),
-                    onClick = onDismiss,
-                    text = stringResource(R.string.cancel),
-                )
-                TextButton(
-                    modifier = Modifier.weight(1f),
-                    onClick = onConfirm,
-                    text = stringResource(R.string.confirm),
-                    colors = ButtonDefaults.textButtonColorsPrimary(),
-                )
-            }
+    val summary = buildString {
+        append(stringResource(R.string.theme_settings_hide_launcher_icon_warning))
+        if (DeviceConfig.currentManufacturer == Manufacturer.XIAOMI) {
+            append("\n")
+            append(stringResource(R.string.theme_settings_hide_launcher_icon_warning_xiaomi))
         }
     }
+
+    WindowAlertDialog(
+        show = show,
+        onConfirm = onConfirm,
+        onCancel = onDismiss,
+        title = stringResource(R.string.warning),
+        summary = summary,
+        cancelText = stringResource(R.string.cancel),
+        confirmText = stringResource(R.string.confirm),
+        recommendedButton = AlertDialogButton.Positive,
+    )
 }
 
 private fun BackupRestorePreview.formatBackupRestorePreview(context: Context): String = buildString {

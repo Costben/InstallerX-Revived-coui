@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 InstallerX Revived contributors
+@file:OptIn(ExperimentalCOUIApi::class)
+
 package com.rosan.installer.ui.page.coui.settings.preferred.lab
 
 import android.widget.Toast
@@ -11,7 +13,6 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -24,7 +25,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -64,7 +64,6 @@ import com.rosan.installer.ui.page.coui.widgets.couiSheetCardColors
 import com.rosan.installer.ui.page.main.settings.preferred.lab.LabSettingsAction
 import com.rosan.installer.ui.page.main.settings.preferred.lab.LabSettingsViewModel
 import io.github.suqi8.coui.kmp.basic.BasicComponent
-import io.github.suqi8.coui.kmp.basic.ButtonDefaults
 import io.github.suqi8.coui.kmp.basic.COUIScrollBehavior
 import io.github.suqi8.coui.kmp.basic.Card
 import io.github.suqi8.coui.kmp.basic.CardDefaults
@@ -73,11 +72,11 @@ import io.github.suqi8.coui.kmp.basic.Checkbox
 import io.github.suqi8.coui.kmp.basic.CheckboxDefaults
 import io.github.suqi8.coui.kmp.basic.DropdownItem
 import io.github.suqi8.coui.kmp.basic.SmallTitle
-import io.github.suqi8.coui.kmp.basic.Text
-import io.github.suqi8.coui.kmp.basic.TextButton
+import io.github.suqi8.coui.kmp.core.ExperimentalCOUIApi
+import io.github.suqi8.coui.kmp.layout.AlertDialogButton
 import io.github.suqi8.coui.kmp.preference.WindowSpinnerPreference
+import io.github.suqi8.coui.kmp.window.WindowAlertDialog
 import io.github.suqi8.coui.kmp.window.WindowBottomSheet
-import io.github.suqi8.coui.kmp.window.WindowDialog
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
 
@@ -98,35 +97,19 @@ fun CouiLabPage(useBlur: Boolean, viewModel: LabSettingsViewModel = koinViewMode
     val showSmartAuthorizerSheet = remember { mutableStateOf(false) }
     var showNonAdbConfirmation by rememberSaveable { mutableStateOf(false) }
 
-    WindowDialog(
+    WindowAlertDialog(
         show = showNonAdbConfirmation,
-        onDismissRequest = { showNonAdbConfirmation = false },
+        onConfirm = {
+            showNonAdbConfirmation = false
+            viewModel.dispatch(LabSettingsAction.LabChangeShizukuNonAdbInstall(true))
+        },
+        onCancel = { showNonAdbConfirmation = false },
         title = stringResource(R.string.lab_shizuku_non_adb_install),
-    ) {
-        Column {
-            Text(stringResource(R.string.lab_shizuku_non_adb_install_confirmation, context.packageName))
-            Spacer(modifier = Modifier.size(24.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                TextButton(
-                    modifier = Modifier.weight(1f),
-                    onClick = { showNonAdbConfirmation = false },
-                    text = stringResource(R.string.cancel),
-                )
-                TextButton(
-                    modifier = Modifier.weight(1f),
-                    onClick = {
-                        showNonAdbConfirmation = false
-                        viewModel.dispatch(LabSettingsAction.LabChangeShizukuNonAdbInstall(true))
-                    },
-                    text = stringResource(R.string.confirm),
-                    colors = ButtonDefaults.textButtonColorsPrimary(),
-                )
-            }
-        }
-    }
+        summary = stringResource(R.string.lab_shizuku_non_adb_install_confirmation, context.packageName),
+        cancelText = stringResource(R.string.cancel),
+        confirmText = stringResource(R.string.confirm),
+        recommendedButton = AlertDialogButton.Positive,
+    )
 
     CouiRootImplementationDialog(
         showState = showRootImplementationDialog,

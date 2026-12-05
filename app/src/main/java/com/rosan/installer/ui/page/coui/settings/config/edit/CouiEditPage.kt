@@ -1,14 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 InstallerX Revived contributors
+@file:OptIn(ExperimentalCOUIApi::class)
+
 package com.rosan.installer.ui.page.coui.settings.config.edit
 
 import android.annotation.SuppressLint
 import android.os.Build
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -16,8 +15,6 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.only
@@ -51,19 +48,17 @@ import com.rosan.installer.ui.page.main.settings.config.edit.EditViewAction
 import com.rosan.installer.ui.page.main.settings.config.edit.EditViewEvent
 import com.rosan.installer.ui.page.main.settings.config.edit.EditViewModel
 import com.rosan.installer.ui.util.isNoneActive
-import io.github.suqi8.coui.kmp.basic.ButtonDefaults
 import io.github.suqi8.coui.kmp.basic.COUIScrollBehavior
 import io.github.suqi8.coui.kmp.basic.Card
 import io.github.suqi8.coui.kmp.basic.CardDefaults
 import io.github.suqi8.coui.kmp.basic.SmallTitle
 import io.github.suqi8.coui.kmp.basic.SnackbarHostState
-import io.github.suqi8.coui.kmp.basic.Text
-import io.github.suqi8.coui.kmp.basic.TextButton
+import io.github.suqi8.coui.kmp.core.ExperimentalCOUIApi
 import io.github.suqi8.coui.kmp.icon.COUIIcons
 import io.github.suqi8.coui.kmp.icon.extended.Close
 import io.github.suqi8.coui.kmp.icon.extended.Ok
-import io.github.suqi8.coui.kmp.theme.COUITheme
-import io.github.suqi8.coui.kmp.window.WindowDialog
+import io.github.suqi8.coui.kmp.layout.AlertDialogButton
+import io.github.suqi8.coui.kmp.window.WindowAlertDialog
 import kotlinx.coroutines.flow.collectLatest
 import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -90,40 +85,19 @@ fun CouiEditPage(id: Long? = null, viewModel: EditViewModel = koinViewModel { pa
         errorMessages = state.activeErrorResIds.map { stringResource(it) },
     )
 
-    WindowDialog(
+    WindowAlertDialog(
         show = showAutoApproveSessionDialogState.value,
-        onDismissRequest = { showAutoApproveSessionDialogState.value = false },
+        onConfirm = {
+            showAutoApproveSessionDialogState.value = false
+            dispatch(EditViewAction.ChangeDataAutoApproveSession(true))
+        },
+        onCancel = { showAutoApproveSessionDialogState.value = false },
         title = stringResource(R.string.warning),
-    ) {
-        Column {
-            Text(
-                text = stringResource(R.string.config_auto_approve_session_warning),
-                color = COUITheme.colorScheme.onSurface,
-            )
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                TextButton(
-                    modifier = Modifier.weight(1f),
-                    onClick = { showAutoApproveSessionDialogState.value = false },
-                    text = stringResource(R.string.cancel),
-                )
-                TextButton(
-                    modifier = Modifier.weight(1f),
-                    onClick = {
-                        showAutoApproveSessionDialogState.value = false
-                        dispatch(EditViewAction.ChangeDataAutoApproveSession(true))
-                    },
-                    text = stringResource(R.string.confirm),
-                    colors = ButtonDefaults.textButtonColorsPrimary(),
-                )
-            }
-        }
-    }
+        summary = stringResource(R.string.config_auto_approve_session_warning),
+        cancelText = stringResource(R.string.cancel),
+        confirmText = stringResource(R.string.confirm),
+        recommendedButton = AlertDialogButton.Positive,
+    )
 
     val shouldInterceptBackPress = state.hasUnsavedChanges || state.hasErrors
     BackHandler(enabled = shouldInterceptBackPress) {

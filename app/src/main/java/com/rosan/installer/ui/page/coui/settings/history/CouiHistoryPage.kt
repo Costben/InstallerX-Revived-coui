@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 InstallerX Revived contributors
+@file:OptIn(ExperimentalCOUIApi::class)
+
 package com.rosan.installer.ui.page.coui.settings.history
 
 import android.content.ClipData
@@ -75,14 +77,16 @@ import io.github.suqi8.coui.kmp.basic.ListPopupDefaults
 import io.github.suqi8.coui.kmp.basic.PopupPositionProvider
 import io.github.suqi8.coui.kmp.basic.Text
 import io.github.suqi8.coui.kmp.basic.TextButton
+import io.github.suqi8.coui.kmp.core.ExperimentalCOUIApi
 import io.github.suqi8.coui.kmp.icon.COUIIcons
 import io.github.suqi8.coui.kmp.icon.extended.Close
 import io.github.suqi8.coui.kmp.icon.extended.Delete
 import io.github.suqi8.coui.kmp.icon.extended.Tune
+import io.github.suqi8.coui.kmp.layout.AlertDialogButton
 import io.github.suqi8.coui.kmp.theme.COUITheme
 import io.github.suqi8.coui.kmp.theme.LocalDismissState
+import io.github.suqi8.coui.kmp.window.WindowAlertDialog
 import io.github.suqi8.coui.kmp.window.WindowBottomSheet
-import io.github.suqi8.coui.kmp.window.WindowDialog
 import io.github.suqi8.coui.kmp.window.WindowListPopup
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
@@ -550,35 +554,16 @@ private fun couiSourcePathText(record: OperationHistoryModel): String = record.s
 
 @Composable
 private fun CouiHistoryClearConfirmDialog(show: Boolean, onDismiss: () -> Unit, onConfirm: () -> Unit) {
-    WindowDialog(
+    WindowAlertDialog(
         show = show,
-        onDismissRequest = onDismiss,
+        onConfirm = onConfirm,
+        onCancel = onDismiss,
         title = stringResource(R.string.history_clear_confirm_title),
-    ) {
-        Column {
-            Text(
-                text = stringResource(R.string.history_clear_confirm_desc),
-                color = COUITheme.colorScheme.onSurface,
-            )
-            Spacer(modifier = Modifier.size(24.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                TextButton(
-                    modifier = Modifier.weight(1f),
-                    onClick = onDismiss,
-                    text = stringResource(R.string.cancel),
-                )
-                TextButton(
-                    modifier = Modifier.weight(1f),
-                    onClick = onConfirm,
-                    text = stringResource(R.string.clear),
-                    colors = ButtonDefaults.textButtonColorsPrimary(),
-                )
-            }
-        }
-    }
+        summary = stringResource(R.string.history_clear_confirm_desc),
+        cancelText = stringResource(R.string.cancel),
+        confirmText = stringResource(R.string.clear),
+        recommendedButton = AlertDialogButton.Positive,
+    )
 }
 
 @Composable
@@ -588,33 +573,14 @@ private fun CouiHistoryDisableConfirmDialog(
     onDisableAndKeep: () -> Unit,
     onDisableAndClear: () -> Unit,
 ) {
-    WindowDialog(
+    WindowAlertDialog(
         show = show,
-        onDismissRequest = onDismiss,
+        onConfirm = onDisableAndClear,
+        onCancel = onDisableAndKeep,
         title = stringResource(R.string.history_disable_confirm_title),
-    ) {
-        Column {
-            Text(
-                text = stringResource(R.string.history_disable_confirm_desc),
-                color = COUITheme.colorScheme.onSurface,
-            )
-            Spacer(modifier = Modifier.size(24.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                TextButton(
-                    modifier = Modifier.weight(1f),
-                    onClick = onDisableAndKeep,
-                    text = stringResource(R.string.history_disable_and_keep),
-                )
-                TextButton(
-                    modifier = Modifier.weight(1f),
-                    onClick = onDisableAndClear,
-                    text = stringResource(R.string.history_disable_and_clear),
-                    colors = ButtonDefaults.textButtonColorsPrimary(),
-                )
-            }
-        }
-    }
+        summary = stringResource(R.string.history_disable_confirm_desc),
+        cancelText = stringResource(R.string.history_disable_and_keep),
+        confirmText = stringResource(R.string.history_disable_and_clear),
+        recommendedButton = AlertDialogButton.Positive,
+    )
 }
