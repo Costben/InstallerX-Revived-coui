@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.NonRestartableComposable
@@ -20,14 +19,24 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.squircle.addSquircleRect
+import top.yukonga.miuix.kmp.squircle.isSquircleEnabled
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -67,7 +76,11 @@ fun ProgressButton(
     // Coerce progress value to be between 0.0 and 1.0
     val progressCoerced = progress.coerceIn(0f, 1f)
 
-    val shape = RoundedCornerShape(cornerRadius)
+    // Match the standard Miuix Button: its surface follows the continuous-curvature squircle.
+    val squircleEnabled = isSquircleEnabled()
+    val shape = remember(cornerRadius, squircleEnabled) {
+        MiuixSquircleShape(cornerRadius = cornerRadius, squircleEnabled = squircleEnabled)
+    }
 
     val trackColor = if (enabled) colors.trackColor else colors.disabledTrackColor
     val progressColor = if (enabled) colors.progressColor else colors.disabledProgressColor
@@ -146,3 +159,44 @@ data class ProgressButtonColors(
     val disabledProgressColor: Color,
     val disabledContentColor: Color,
 )
+
+/**
+ * The squircle silhouette Miuix buttons paint through `Modifier.squircleSurface`, exposed as a
+ * [Shape] so a clipped progress fill can share the same outline. Falls back to a plain rounded
+ * rectangle when squircle rendering is unavailable.
+ */
+@Immutable
+private class MiuixSquircleShape(
+    private val cornerRadius: Dp,
+    private val squircleEnabled: Boolean,
+) : Shape {
+    override fun createOutline(
+        size: Size,
+        layoutDirection: LayoutDirection,
+        density: Density,
+    ): Outline {
+        val radiusPx = with(density) { cornerRadius.toPx() }
+        if (!squircleEnabled) {
+            return Outline.Rounded(
+                RoundRect(
+                    rect = size.toRect(),
+                    cornerRadius = CornerRadius(radiusPx.coerceIn(0f, size.minDimension / 2f)),
+                ),
+            )
+        }
+        val path = Path()
+        path.addSquircleRect(
+            width = size.width,
+            height = size.height,
+            cornerRadius = radiusPx,
+            squircleEnabled = true,
+        )
+        return Outline.Generic(path)
+    }
+
+    override fun equals(other: Any?): Boolean = other is MiuixSquircleShape &&
+        other.cornerRadius == cornerRadius &&
+        other.squircleEnabled == squircleEnabled
+
+    override fun hashCode(): Int = 31 * cornerRadius.hashCode() + squircleEnabled.hashCode()
+}

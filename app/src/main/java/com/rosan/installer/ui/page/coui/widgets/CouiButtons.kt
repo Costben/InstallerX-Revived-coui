@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.NonRestartableComposable
@@ -31,11 +30,13 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.rosan.installer.R
 import io.github.suqi8.coui.kmp.basic.ButtonDefaults
+import io.github.suqi8.coui.kmp.basic.CapsuleOutlineShape
 import io.github.suqi8.coui.kmp.basic.HighlightedIconButton
 import io.github.suqi8.coui.kmp.basic.Icon
 import io.github.suqi8.coui.kmp.basic.Surface
 import io.github.suqi8.coui.kmp.icon.COUIIcons
 import io.github.suqi8.coui.kmp.icon.extended.Back
+import io.github.suqi8.coui.kmp.squircle.isSquircleEnabled
 import io.github.suqi8.coui.kmp.theme.COUITheme
 
 /**
@@ -108,7 +109,13 @@ fun CouiProgressButton(
     content: @Composable RowScope.() -> Unit,
 ) {
     val progressCoerced = progress.coerceIn(0f, 1f)
-    val shape = RoundedCornerShape(cornerRadius)
+    val squircleEnabled = isSquircleEnabled()
+    // A corner radius at or above half the minimum height means a capsule: let the shape derive
+    // the radius from the measured height so a taller label still follows the capsule curve.
+    val capsuleCornerRadius = cornerRadius.takeUnless { it >= minHeight / 2 }
+    val shape = remember(capsuleCornerRadius, squircleEnabled) {
+        CapsuleOutlineShape(cornerRadius = capsuleCornerRadius, squircleEnabled = squircleEnabled)
+    }
     val trackColor = if (enabled) colors.trackColor else colors.disabledTrackColor
     val progressColor = if (enabled) colors.progressColor else colors.disabledProgressColor
     val contentColor = if (enabled) colors.contentColor else colors.disabledContentColor
