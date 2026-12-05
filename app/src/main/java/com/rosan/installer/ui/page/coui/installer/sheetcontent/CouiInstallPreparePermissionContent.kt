@@ -25,6 +25,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rosan.installer.R
 import com.rosan.installer.domain.engine.model.packageinfo.AppEntity
 import com.rosan.installer.domain.engine.model.packageinfo.sortedBest
+import com.rosan.installer.ui.page.coui.installer.components.CouiInstallerButtonBar
 import com.rosan.installer.ui.page.coui.widgets.couiSheetCardColors
 import com.rosan.installer.ui.page.main.installer.InstallerViewModel
 import com.rosan.installer.ui.util.isGestureNavigation
@@ -36,7 +37,11 @@ import io.github.suqi8.coui.kmp.basic.CardDefaults
 import io.github.suqi8.coui.kmp.basic.TextButton
 
 @Composable
-fun CouiInstallPreparePermissionContent(viewModel: InstallerViewModel, onBack: () -> Unit) {
+fun CouiInstallPreparePermissionContent(
+    viewModel: InstallerViewModel,
+    onBack: () -> Unit,
+    isDialog: Boolean = false,
+) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val currentPackageName = uiState.currentPackageName
     val currentPackage = uiState.analysisResults.find { it.packageName == currentPackageName }
@@ -63,7 +68,7 @@ fun CouiInstallPreparePermissionContent(viewModel: InstallerViewModel, onBack: (
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f, fill = false)
-                .padding(vertical = 6.dp),
+                .then(if (isDialog) Modifier.padding(horizontal = 16.dp, vertical = 6.dp) else Modifier.padding(vertical = 6.dp)),
             cornerRadius = CardDefaults.GroupCornerRadius,
             weight = CardDefaults.GroupWeight,
             colors = couiSheetCardColors(),
@@ -83,20 +88,27 @@ fun CouiInstallPreparePermissionContent(viewModel: InstallerViewModel, onBack: (
             }
         }
 
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(top = 18.dp, bottom = if (isGestureNavigation()) 20.dp else 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            TextButton(
-                onClick = onBack,
-                text = stringResource(R.string.back),
-                colors = ButtonDefaults.textButtonColorsPrimary(),
-                modifier = Modifier.fillMaxWidth(),
+        if (isDialog) {
+            CouiInstallerButtonBar(
+                positiveText = stringResource(R.string.back),
+                onPositiveClick = onBack,
             )
+        } else {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(top = 18.dp, bottom = if (isGestureNavigation()) 20.dp else 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TextButton(
+                    onClick = onBack,
+                    text = stringResource(R.string.back),
+                    colors = ButtonDefaults.textButtonColorsPrimary(),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
         }
     }
 }

@@ -9,6 +9,7 @@ import androidx.activity.compose.LocalActivity
 import androidx.annotation.RequiresApi
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -30,16 +31,20 @@ fun WindowBlurEffect(useBlur: Boolean, blurRadius: Int = 30) {
     val window = findCurrentWindow() ?: return
     val blurEnabledBySystem = isCrossWindowBlurEnabled()
 
-    // Trigger effect when any parameter or system state changes.
-    DisposableEffect(window, useBlur, blurRadius, blurEnabledBySystem) {
-        if (useBlur && blurEnabledBySystem) {
-            window.applyBlur(blurRadius)
-        } else {
-            window.clearBlur()
-        }
-
+    // Clear blur only when leaving composition or switching windows so animated radius
+    // updates smoothly without clearing and re-adding FLAG_BLUR_BEHIND each frame.
+    DisposableEffect(window) {
         onDispose {
             // Ensure blur is removed when the composable leaves the tree.
+            window.clearBlur()
+        }
+    }
+
+    SideEffect {
+        val targetRadius = blurRadius.coerceIn(0, 150)
+        if (useBlur && blurEnabledBySystem && targetRadius > 0) {
+            window.applyBlur(targetRadius)
+        } else {
             window.clearBlur()
         }
     }
@@ -89,17 +94,26 @@ private fun isCrossWindowBlurEnabled(): Boolean {
 
 @RequiresApi(Build.VERSION_CODES.S)
 private fun Window.applyBlur(radius: Int) {
+    val targetRadius = radius.coerceIn(0, 150) // System usually clamps to 150.
+    val current = attributes
+    val hasFlag = (current.flags and WindowManager.LayoutParams.FLAG_BLUR_BEHIND) != 0
+    if (hasFlag && current.blurBehindRadius == targetRadius) return
+
     // FLAG_BLUR_BEHIND is required for window blur to work.
-    addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
-    attributes = attributes.apply {
-        blurBehindRadius = radius.coerceIn(0, 150) // System usually clamps to 150.
+    attributes = current.apply {
+        flags = flags or WindowManager.LayoutParams.FLAG_BLUR_BEHIND
+        blurBehindRadius = targetRadius
     }
 }
 
 @RequiresApi(Build.VERSION_CODES.S)
 private fun Window.clearBlur() {
-    clearFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
-    attributes = attributes.apply {
+    val current = attributes
+    val hasFlag = (current.flags and WindowManager.LayoutParams.FLAG_BLUR_BEHIND) != 0
+    if (!hasFlag && current.blurBehindRadius == 0) return
+
+    attributes = current.apply {
+        flags = flags and WindowManager.LayoutParams.FLAG_BLUR_BEHIND.inv()
         blurBehindRadius = 0
     }
 }

@@ -21,6 +21,7 @@ import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.toClipEntry
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.rosan.installer.R
 import com.rosan.installer.ui.page.miuix.installer.components.AppInfoState
@@ -37,6 +38,7 @@ import kotlinx.coroutines.launch
 fun CouiAppInfoSlot(
     modifier: Modifier = Modifier,
     appInfo: AppInfoState,
+    iconSize: Dp = 68.dp,
     onIconClick: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
@@ -50,7 +52,7 @@ fun CouiAppInfoSlot(
     ) {
         Box(
             modifier = Modifier
-                .size(68.dp)
+                .size(iconSize)
                 .then(
                     if (onIconClick != null) Modifier.clickable { onIconClick() } else Modifier,
                 ),

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -39,8 +40,11 @@ import com.rosan.installer.domain.privileged.usecase.OpenLSPosedUseCase
 import com.rosan.installer.domain.session.model.InstallResult
 import com.rosan.installer.domain.settings.model.config.isPrivileged
 import com.rosan.installer.ui.page.coui.installer.components.CouiAppInfoSlot
+import com.rosan.installer.ui.page.coui.installer.components.CouiCompactIdentityRow
+import com.rosan.installer.ui.page.coui.installer.components.CouiInstallerButtonBar
 import com.rosan.installer.ui.page.coui.widgets.CouiErrorTextBlock
 import com.rosan.installer.ui.page.coui.widgets.CouiNavigationItemWidget
+import com.rosan.installer.ui.page.coui.widgets.CouiToolbarActionButton
 import com.rosan.installer.ui.page.coui.widgets.CouiUninstallConfirmationDialog
 import com.rosan.installer.ui.page.coui.widgets.couiSheetCardColors
 import com.rosan.installer.ui.page.main.installer.InstallerViewAction
@@ -60,6 +64,7 @@ import io.github.suqi8.coui.kmp.basic.TextButton
 import io.github.suqi8.coui.kmp.icon.COUIIcons
 import io.github.suqi8.coui.kmp.icon.basic.Check
 import io.github.suqi8.coui.kmp.icon.extended.Close
+import io.github.suqi8.coui.kmp.icon.extended.Info
 import io.github.suqi8.coui.kmp.theme.COUITheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -73,6 +78,8 @@ fun CouiInstallSuccessContent(
     viewModel: InstallerViewModel,
     closeSessionCountDown: Int,
     onClose: () -> Unit,
+    isDialog: Boolean = false,
+    onAppInfoClick: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -85,6 +92,130 @@ fun CouiInstallSuccessContent(
     val isXposedModule =
         uiState.viewSettings.detectXposedModule && (appInfo.primaryEntity as? AppEntity.BaseEntity)?.isXposedModule == true
     val hasPrivilege = config.isPrivileged(capabilityProvider)
+
+    val launchIntent = remember(appInfo.packageName) {
+        if (appInfo.packageName.isNotEmpty()) {
+            context.packageManager.getLaunchIntentForPackage(appInfo.packageName)
+        } else {
+            null
+        }
+    }
+
+    val onOpenLSPosed: () -> Unit = {
+        viewModel.dispatch(InstallerViewAction.PrepareClose)
+        coroutineScope.launch(Dispatchers.IO) {
+            val success = openLSPosedUseCase(config)
+            if (success) {
+                withContext(Dispatchers.Main) {
+                    viewModel.dispatch(InstallerViewAction.Close)
+                }
+            }
+        }
+    }
+
+    val onOpenApp: (Intent) -> Unit = { intent ->
+        viewModel.dispatch(InstallerViewAction.PrepareClose)
+        coroutineScope.launch(Dispatchers.IO) {
+            val result = openAppUseCase(
+                config = config,
+                launchIntent = intent,
+            )
+
+            when (result) {
+                is OpenAppUseCase.Result.SuccessPrivileged -> {
+                    withContext(Dispatchers.Main) {
+                        viewModel.dispatch(InstallerViewAction.Close)
+                    }
+                }
+
+                is OpenAppUseCase.Result.FallbackRequired -> {
+                    withContext(Dispatchers.Main) {
+                        context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+
+                        if (!hasPrivilege) {
+                            delay(closeSessionCountDown * 1000L)
+                        } else {
+                            delay(PRIVILEGED_START_TIMEOUT_MS)
+                        }
+                        viewModel.dispatch(InstallerViewAction.Close)
+                    }
+                }
+            }
+        }
+    }
+
+    if (isDialog) {
+        val versionName = (appInfo.primaryEntity as? AppEntity.BaseEntity)?.versionName
+        Column(modifier = Modifier.fillMaxWidth()) {
+            CouiCompactIdentityRow(
+                icon = appInfo.icon,
+                title = appInfo.label,
+                iconSize = 48.dp,
+                trailingContent = onAppInfoClick?.let { click ->
+                    {
+                        CouiToolbarActionButton(
+                            icon = COUIIcons.Info,
+                            contentDescription = stringResource(R.string.installer_settings),
+                            onClick = click,
+                        )
+                    }
+                },
+                modifier = Modifier
+                    .padding(horizontal = 16.dp)
+                    .padding(top = 20.dp, bottom = 12.dp),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                ) {
+                    Icon(
+                        imageVector = COUIIcons.Basic.Check,
+                        contentDescription = null,
+                        tint = COUITheme.colorScheme.primary,
+                        modifier = Modifier.size(15.dp),
+                    )
+                    Text(
+                        text = buildString {
+                            append(stringResource(R.string.installer_install_success))
+                            if (!versionName.isNullOrBlank()) {
+                                append(" · ")
+                                append(versionName)
+                            }
+                        },
+                        style = COUITheme.textStyles.footnote1,
+                        fontWeight = FontWeight.SemiBold,
+                        color = COUITheme.colorScheme.primary,
+                    )
+                }
+            }
+
+            if (isXposedModule && uiState.viewSettings.quickOpenLSPosed && hasPrivilege) {
+                TextButton(
+                    text = stringResource(R.string.open_lsposed),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp)
+                        .padding(bottom = 8.dp),
+                    onClick = onOpenLSPosed,
+                )
+            }
+
+            if (launchIntent != null) {
+                CouiInstallerButtonBar(
+                    negativeText = stringResource(R.string.finish),
+                    onNegativeClick = onClose,
+                    positiveText = stringResource(R.string.open),
+                    onPositiveClick = { onOpenApp(launchIntent) },
+                )
+            } else {
+                CouiInstallerButtonBar(
+                    positiveText = stringResource(R.string.finish),
+                    onPositiveClick = onClose,
+                )
+            }
+        }
+        return
+    }
 
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -119,17 +250,7 @@ fun CouiInstallSuccessContent(
             TextButton(
                 text = stringResource(R.string.open_lsposed),
                 modifier = Modifier.fillMaxWidth(),
-                onClick = {
-                    viewModel.dispatch(InstallerViewAction.PrepareClose)
-                    coroutineScope.launch(Dispatchers.IO) {
-                        val success = openLSPosedUseCase(config)
-                        if (success) {
-                            withContext(Dispatchers.Main) {
-                                viewModel.dispatch(InstallerViewAction.Close)
-                            }
-                        }
-                    }
-                },
+                onClick = onOpenLSPosed,
             )
             Spacer(modifier = Modifier.height(10.dp))
         }
@@ -142,51 +263,17 @@ fun CouiInstallSuccessContent(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            val intent = if (appInfo.packageName.isNotEmpty()) {
-                context.packageManager.getLaunchIntentForPackage(appInfo.packageName)
-            } else {
-                null
-            }
             TextButton(
                 text = stringResource(R.string.finish),
                 modifier = Modifier.weight(1f),
                 onClick = onClose,
             )
-            if (intent != null) {
+            if (launchIntent != null) {
                 TextButton(
                     text = stringResource(R.string.open),
                     modifier = Modifier.weight(1f),
                     colors = ButtonDefaults.textButtonColorsPrimary(),
-                    onClick = {
-                        viewModel.dispatch(InstallerViewAction.PrepareClose)
-                        coroutineScope.launch(Dispatchers.IO) {
-                            val result = openAppUseCase(
-                                config = config,
-                                launchIntent = intent,
-                            )
-
-                            when (result) {
-                                is OpenAppUseCase.Result.SuccessPrivileged -> {
-                                    withContext(Dispatchers.Main) {
-                                        viewModel.dispatch(InstallerViewAction.Close)
-                                    }
-                                }
-
-                                is OpenAppUseCase.Result.FallbackRequired -> {
-                                    withContext(Dispatchers.Main) {
-                                        context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-
-                                        if (!hasPrivilege) {
-                                            delay(closeSessionCountDown * 1000L)
-                                        } else {
-                                            delay(PRIVILEGED_START_TIMEOUT_MS)
-                                        }
-                                        viewModel.dispatch(InstallerViewAction.Close)
-                                    }
-                                }
-                            }
-                        }
-                    },
+                    onClick = { onOpenApp(launchIntent) },
                 )
             }
         }
@@ -194,7 +281,11 @@ fun CouiInstallSuccessContent(
 }
 
 @Composable
-fun CouiInstallCompletedContent(results: List<InstallResult>, onClose: () -> Unit) {
+fun CouiInstallCompletedContent(
+    results: List<InstallResult>,
+    onClose: () -> Unit,
+    isDialog: Boolean = false,
+) {
     val filteredResults = remember(results) {
         results
             .groupBy { it.entity.app.packageName }
@@ -208,7 +299,11 @@ fun CouiInstallCompletedContent(results: List<InstallResult>, onClose: () -> Uni
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Box(modifier = Modifier.weight(1f, fill = false)) {
+        Box(
+            modifier = Modifier
+                .weight(1f, fill = false)
+                .then(if (isDialog) Modifier.padding(horizontal = 16.dp) else Modifier),
+        ) {
             LazyColumn(
                 modifier = Modifier.wrapContentSize(),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -220,18 +315,25 @@ fun CouiInstallCompletedContent(results: List<InstallResult>, onClose: () -> Uni
             }
         }
 
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(top = 18.dp, bottom = if (isGestureNavigation()) 20.dp else 8.dp),
-        ) {
-            TextButton(
-                onClick = onClose,
-                text = stringResource(R.string.finish),
-                colors = ButtonDefaults.textButtonColorsPrimary(),
-                modifier = Modifier.fillMaxWidth(),
+        if (isDialog) {
+            CouiInstallerButtonBar(
+                positiveText = stringResource(R.string.finish),
+                onPositiveClick = onClose,
             )
+        } else {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(top = 18.dp, bottom = if (isGestureNavigation()) 20.dp else 8.dp),
+            ) {
+                TextButton(
+                    onClick = onClose,
+                    text = stringResource(R.string.finish),
+                    colors = ButtonDefaults.textButtonColorsPrimary(),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
         }
     }
 }
@@ -335,9 +437,102 @@ fun CouiInstallFailedContent(
     appInfo: AppInfoState,
     viewModel: InstallerViewModel,
     onClose: () -> Unit,
+    isDialog: Boolean = false,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val currentError = uiState.error
+
+    if (isDialog) {
+        val showUninstallConfirmDialogState = remember { mutableStateOf(false) }
+        var confirmKeepData by remember { mutableStateOf(false) }
+        var pendingConflictingPackage by remember { mutableStateOf<String?>(null) }
+
+        val visibleSuggestions = rememberErrorSuggestions(
+            error = currentError,
+            viewModel = viewModel,
+            onShowUninstallConfirm = { keepData, conflictingPkg ->
+                confirmKeepData = keepData
+                pendingConflictingPackage = conflictingPkg
+                showUninstallConfirmDialogState.value = true
+            },
+        )
+
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .padding(top = 20.dp, bottom = 8.dp),
+            ) {
+                CouiCompactIdentityRow(
+                    icon = appInfo.icon,
+                    title = stringResource(R.string.installer_install_failed),
+                    iconSize = 44.dp,
+                ) {
+                    Text(
+                        text = appInfo.packageName.ifEmpty { appInfo.label },
+                        style = COUITheme.textStyles.body2,
+                        color = COUITheme.colorScheme.onSurfaceVariantSummary,
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f, fill = false),
+                    cornerRadius = CardDefaults.GroupCornerRadius,
+                    weight = CardDefaults.GroupWeight,
+                    colors = couiSheetCardColors(),
+                ) {
+                    CouiErrorTextBlock(
+                        error = currentError,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 200.dp)
+                            .padding(16.dp),
+                    )
+
+                    if (visibleSuggestions.isNotEmpty()) {
+                        visibleSuggestions.forEach { suggestion ->
+                            HorizontalDivider(
+                                modifier = Modifier.padding(horizontal = 16.dp),
+                                color = COUITheme.colorScheme.dividerLine,
+                            )
+                            CouiNavigationItemWidget(
+                                title = stringResource(id = suggestion.labelRes),
+                                description = suggestion.descriptionRes?.let { stringResource(id = it) },
+                                onClick = suggestion.onClick,
+                            )
+                        }
+                    }
+                }
+            }
+
+            CouiInstallerButtonBar(
+                positiveText = stringResource(R.string.close),
+                onPositiveClick = onClose,
+                positiveRecommended = false,
+            )
+        }
+
+        CouiUninstallConfirmationDialog(
+            showState = showUninstallConfirmDialogState,
+            onDismiss = { showUninstallConfirmDialogState.value = false },
+            onConfirm = {
+                viewModel.dispatch(
+                    InstallerViewAction.UninstallAndRetryInstall(
+                        keepData = confirmKeepData,
+                        conflictingPackage = pendingConflictingPackage,
+                    ),
+                )
+            },
+            keepData = confirmKeepData,
+        )
+        return
+    }
 
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -441,7 +636,37 @@ private fun CouiErrorSuggestions(
 fun CouiNonInstallFailedContent(
     error: Throwable,
     onClose: () -> Unit,
+    isDialog: Boolean = false,
 ) {
+    if (isDialog) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f, fill = false)
+                    .padding(horizontal = 16.dp)
+                    .padding(top = 8.dp, bottom = 8.dp),
+                cornerRadius = CardDefaults.GroupCornerRadius,
+                weight = CardDefaults.GroupWeight,
+                colors = couiSheetCardColors(),
+            ) {
+                CouiErrorTextBlock(
+                    error = error,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 260.dp)
+                        .padding(16.dp),
+                )
+            }
+            CouiInstallerButtonBar(
+                positiveText = stringResource(R.string.close),
+                onPositiveClick = onClose,
+                positiveRecommended = false,
+            )
+        }
+        return
+    }
+
     Column(
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,

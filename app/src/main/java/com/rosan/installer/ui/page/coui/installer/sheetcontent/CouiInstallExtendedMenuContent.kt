@@ -9,8 +9,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
@@ -28,6 +30,7 @@ import com.rosan.installer.domain.settings.model.app.NamedPackage
 import com.rosan.installer.domain.settings.model.config.Authorizer
 import com.rosan.installer.domain.settings.model.config.InstallerMode
 import com.rosan.installer.ui.icons.AppIcons
+import com.rosan.installer.ui.page.coui.installer.components.CouiInstallerButtonBar
 import com.rosan.installer.ui.page.coui.widgets.CouiSwitchWidget
 import com.rosan.installer.ui.page.coui.widgets.couiSheetCardColors
 import com.rosan.installer.ui.page.main.installer.InstallerViewAction
@@ -47,7 +50,10 @@ import io.github.suqi8.coui.kmp.basic.TextButton
 import io.github.suqi8.coui.kmp.preference.WindowSpinnerPreference
 
 @Composable
-fun CouiInstallExtendedMenuContent(viewModel: InstallerViewModel) {
+fun CouiInstallExtendedMenuContent(
+    viewModel: InstallerViewModel,
+    isDialog: Boolean = false,
+) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     val installFlags = uiState.config.installFlags
@@ -128,7 +134,11 @@ fun CouiInstallExtendedMenuContent(viewModel: InstallerViewModel) {
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Box(modifier = Modifier.weight(1f, fill = false)) {
+        Box(
+            modifier = Modifier
+                .weight(1f, fill = false)
+                .then(if (isDialog) Modifier.padding(horizontal = 16.dp, vertical = 6.dp) else Modifier),
+        ) {
             CouiExtendedMenuLazyList(
                 entities = menuEntities,
                 viewModel = viewModel,
@@ -139,23 +149,31 @@ fun CouiInstallExtendedMenuContent(viewModel: InstallerViewModel) {
                 defaultInstallerFromSettings = defaultInstallerFromSettings,
                 availableUsers = availableUsers,
                 selectedUserId = selectedUserId,
+                isDialog = isDialog,
             )
         }
 
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(top = 18.dp, bottom = if (isGestureNavigation()) 20.dp else 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            TextButton(
-                onClick = { viewModel.dispatch(InstallerViewAction.InstallPrepare) },
-                text = stringResource(R.string.back),
-                colors = ButtonDefaults.textButtonColorsPrimary(),
-                modifier = Modifier.weight(1f),
+        if (isDialog) {
+            CouiInstallerButtonBar(
+                positiveText = stringResource(R.string.back),
+                onPositiveClick = { viewModel.dispatch(InstallerViewAction.InstallPrepare) },
             )
+        } else {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(top = 18.dp, bottom = if (isGestureNavigation()) 20.dp else 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TextButton(
+                    onClick = { viewModel.dispatch(InstallerViewAction.InstallPrepare) },
+                    text = stringResource(R.string.back),
+                    colors = ButtonDefaults.textButtonColorsPrimary(),
+                    modifier = Modifier.weight(1f),
+                )
+            }
         }
     }
 }
@@ -171,6 +189,7 @@ private fun CouiExtendedMenuLazyList(
     defaultInstallerFromSettings: String?,
     availableUsers: Map<Int, String>,
     selectedUserId: Int,
+    isDialog: Boolean = false,
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -179,7 +198,14 @@ private fun CouiExtendedMenuLazyList(
         colors = couiSheetCardColors(),
     ) {
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
+            modifier = if (isDialog) {
+                Modifier
+                    .fillMaxWidth()
+                    .wrapContentHeight()
+                    .heightIn(max = 380.dp)
+            } else {
+                Modifier.fillMaxSize()
+            },
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             items(entities, key = { it.menuItem.nameResourceId }) { item ->

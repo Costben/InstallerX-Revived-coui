@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -42,7 +41,6 @@ import io.github.suqi8.coui.kmp.basic.Text
 import io.github.suqi8.coui.kmp.basic.TextButton
 import io.github.suqi8.coui.kmp.basic.TextField
 import io.github.suqi8.coui.kmp.basic.TextFieldMode
-import io.github.suqi8.coui.kmp.blur.LocalBlurEnabled
 import io.github.suqi8.coui.kmp.icon.COUIIcons
 import io.github.suqi8.coui.kmp.icon.basic.Check
 import io.github.suqi8.coui.kmp.icon.extended.Close
@@ -220,64 +218,62 @@ fun CouiErrorDisplaySheet(
     onRetry: (() -> Unit)? = null,
     title: String,
 ) {
-    CompositionLocalProvider(LocalBlurEnabled provides false) {
-        WindowBottomSheet(
-            show = showState.value,
-            onDismissRequest = onDismissRequest,
-            onDismissFinished = onDismissFinished,
-            title = title,
-            backgroundColor = couiSheetBackgroundColor(),
-            showDragHandle = true,
-            startAction = {
-                val dismissState = LocalDismissState.current
-                CouiBackButton(
-                    icon = COUIIcons.Close,
-                    contentDescription = stringResource(R.string.close),
-                    onClick = { dismissState?.invoke() ?: onDismissRequest() },
-                )
-            },
-        ) {
+    WindowBottomSheet(
+        show = showState.value,
+        onDismissRequest = onDismissRequest,
+        onDismissFinished = onDismissFinished,
+        title = title,
+        backgroundColor = couiSheetBackgroundColor(),
+        showDragHandle = true,
+        startAction = {
             val dismissState = LocalDismissState.current
-            val dismissSheet = { dismissState?.invoke() ?: onDismissRequest() }
+            CouiBackButton(
+                icon = COUIIcons.Close,
+                contentDescription = stringResource(R.string.close),
+                onClick = { dismissState?.invoke() ?: onDismissRequest() },
+            )
+        },
+    ) {
+        val dismissState = LocalDismissState.current
+        val dismissSheet = { dismissState?.invoke() ?: onDismissRequest() }
 
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            CouiErrorTextBlock(
+                error = exception,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f, fill = false),
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 12.dp, bottom = 36.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                CouiErrorTextBlock(
-                    error = exception,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f, fill = false),
-                )
-                Spacer(modifier = Modifier.height(16.dp))
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 12.dp, bottom = 36.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    if (onRetry != null) {
-                        TextButton(
-                            text = stringResource(R.string.cancel),
-                            onClick = dismissSheet,
-                            modifier = Modifier.weight(1f),
-                        )
-                        TextButton(
-                            text = stringResource(R.string.retry),
-                            onClick = onRetry,
-                            modifier = Modifier.weight(1f),
-                            colors = ButtonDefaults.textButtonColorsPrimary(),
-                        )
-                    } else {
-                        TextButton(
-                            text = stringResource(R.string.close),
-                            onClick = dismissSheet,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
+                if (onRetry != null) {
+                    TextButton(
+                        text = stringResource(R.string.cancel),
+                        onClick = dismissSheet,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TextButton(
+                        text = stringResource(R.string.retry),
+                        onClick = onRetry,
+                        modifier = Modifier.weight(1f),
+                        colors = ButtonDefaults.textButtonColorsPrimary(),
+                    )
+                } else {
+                    TextButton(
+                        text = stringResource(R.string.close),
+                        onClick = dismissSheet,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                 }
             }
         }

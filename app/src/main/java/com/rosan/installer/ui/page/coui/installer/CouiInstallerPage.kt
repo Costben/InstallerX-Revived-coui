@@ -10,11 +10,13 @@ import android.os.PowerManager
 import android.provider.Settings
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
@@ -26,7 +28,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -41,6 +42,7 @@ import com.rosan.installer.domain.engine.model.source.DataType
 import com.rosan.installer.domain.session.model.ConfirmationRequestType
 import com.rosan.installer.domain.session.repository.InstallerSessionRepository
 import com.rosan.installer.domain.settings.model.preferences.RootMode
+import com.rosan.installer.ui.page.coui.installer.components.CouiDialogTopHeader
 import com.rosan.installer.ui.page.coui.installer.sheetcontent.CouiInstallChoiceContent
 import com.rosan.installer.ui.page.coui.installer.sheetcontent.CouiInstallCompletedContent
 import com.rosan.installer.ui.page.coui.installer.sheetcontent.CouiInstallConfirmContent
@@ -65,7 +67,7 @@ import com.rosan.installer.ui.page.coui.installer.sheetcontent.couiUnarchiveErro
 import com.rosan.installer.ui.page.coui.widgets.CouiBackButton
 import com.rosan.installer.ui.page.coui.widgets.CouiDropdownItem
 import com.rosan.installer.ui.page.coui.widgets.CouiToolbarActionButton
-import com.rosan.installer.ui.page.coui.widgets.couiSheetBackgroundColor
+import com.rosan.installer.ui.page.coui.widgets.couiInstallerPanelBackgroundColor
 import com.rosan.installer.ui.page.main.installer.InstallerStage
 import com.rosan.installer.ui.page.main.installer.InstallerViewAction
 import com.rosan.installer.ui.page.main.installer.InstallerViewModel
@@ -357,6 +359,17 @@ fun CouiInstallerPage(
         }
     }
 
+    val isDialog = settings.useCouiDialog
+    val openAppDetailsAndClose: () -> Unit = {
+        if (packageName.isNotEmpty()) {
+            val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+                .setData(Uri.fromParts("package", packageName, null))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            context.startActivity(intent)
+        }
+        viewModel.dispatch(InstallerViewAction.Close)
+    }
+
     val endActionContent: @Composable () -> Unit = {
         when (stage) {
             is InstallerStage.InstallPrepare -> {
@@ -377,15 +390,7 @@ fun CouiInstallerPage(
                 CouiToolbarActionButton(
                     icon = COUIIcons.Info,
                     contentDescription = stringResource(R.string.installer_settings),
-                    onClick = {
-                        if (packageName.isNotEmpty()) {
-                            val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
-                                .setData(Uri.fromParts("package", packageName, null))
-                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                            context.startActivity(intent)
-                        }
-                        viewModel.dispatch(InstallerViewAction.Close)
-                    },
+                    onClick = openAppDetailsAndClose,
                 )
             }
 
@@ -417,6 +422,7 @@ fun CouiInstallerPage(
                 is InstallerStage.InstallConfirm -> {
                     CouiInstallConfirmContent(
                         viewModel = viewModel,
+                        isDialog = isDialog,
                         onCancel = {
                             if (stage.isSelfSession) {
                                 viewModel.dispatch(
@@ -467,11 +473,15 @@ fun CouiInstallerPage(
                         },
                         onBackToTypeChoice = backToTypeChoice,
                         onCancel = closeSheet,
+                        isDialog = isDialog,
                     )
                 }
 
                 is InstallerStage.InstallExtendedMenu -> {
-                    CouiInstallExtendedMenuContent(viewModel = viewModel)
+                    CouiInstallExtendedMenuContent(
+                        viewModel = viewModel,
+                        isDialog = isDialog,
+                    )
                 }
 
                 is InstallerStage.InstallPrepare -> {
@@ -488,11 +498,15 @@ fun CouiInstallerPage(
                         },
                     ) { target ->
                         when (target) {
-                            1 -> CouiPrepareSettingsContent(viewModel = viewModel)
+                            1 -> CouiPrepareSettingsContent(
+                                viewModel = viewModel,
+                                isDialog = isDialog,
+                            )
 
                             2 -> CouiInstallPreparePermissionContent(
                                 viewModel = viewModel,
                                 onBack = { viewModel.dispatch(InstallerViewAction.HideMiuixPermissionList) },
+                                isDialog = isDialog,
                             )
 
                             else -> CouiInstallPrepareContent(
@@ -515,6 +529,13 @@ fun CouiInstallerPage(
                                 } else {
                                     null
                                 },
+                                isDialog = isDialog,
+                                onBackClick = if (isDialog && preparedFromTypeChoice) backToTypeChoice else null,
+                                onSettingsClick = if (isDialog) {
+                                    { viewModel.dispatch(InstallerViewAction.ShowMiuixSheetRightActionSettings) }
+                                } else {
+                                    null
+                                },
                             )
                         }
                     }
@@ -526,6 +547,7 @@ fun CouiInstallerPage(
                         onBackground = {
                             dismissSheet { viewModel.dispatch(InstallerViewAction.Background) }
                         },
+                        isDialog = isDialog,
                     )
                 }
 
@@ -547,6 +569,7 @@ fun CouiInstallerPage(
                         ),
                         buttonTextRes = R.string.suggestion_allow_unknown_source,
                         showButton = showPermissionAction,
+                        isDialog = isDialog,
                     )
                 }
 
@@ -559,6 +582,8 @@ fun CouiInstallerPage(
                                 dismissSheet { viewModel.dispatch(InstallerViewAction.Background) }
                             }
                         },
+                        isDialog = isDialog,
+                        canBackground = !settings.disableNotificationOnDismiss,
                     )
                 }
 
@@ -568,6 +593,8 @@ fun CouiInstallerPage(
                         viewModel = viewModel,
                         closeSessionCountDown = settings.closeSessionCountDown,
                         onClose = closeSheet,
+                        isDialog = isDialog,
+                        onAppInfoClick = if (isDialog) openAppDetailsAndClose else null,
                     )
                 }
 
@@ -575,6 +602,7 @@ fun CouiInstallerPage(
                     CouiInstallCompletedContent(
                         results = stage.results,
                         onClose = closeSheet,
+                        isDialog = isDialog,
                     )
                 }
 
@@ -583,12 +611,14 @@ fun CouiInstallerPage(
                         CouiNonInstallFailedContent(
                             error = error,
                             onClose = closeSheet,
+                            isDialog = isDialog,
                         )
                     } else {
                         CouiInstallFailedContent(
                             appInfo = appInfoState,
                             viewModel = viewModel,
                             onClose = closeSheet,
+                            isDialog = isDialog,
                         )
                     }
                 }
@@ -598,6 +628,7 @@ fun CouiInstallerPage(
                         outputLines = stage.output,
                         isFinished = stage.isFinished,
                         onClose = closeSheet,
+                        isDialog = isDialog,
                     )
                 }
 
@@ -606,21 +637,30 @@ fun CouiInstallerPage(
                         viewModel = viewModel,
                         onCancel = closeSheet,
                         onUninstall = { viewModel.dispatch(InstallerViewAction.Uninstall) },
+                        isDialog = isDialog,
                     )
                 }
 
                 is InstallerStage.Uninstalling -> {
-                    CouiUninstallingContent(viewModel = viewModel)
+                    CouiUninstallingContent(
+                        viewModel = viewModel,
+                        isDialog = isDialog,
+                    )
                 }
 
                 is InstallerStage.UninstallSuccess -> {
-                    CouiUninstallSuccessContent(viewModel = viewModel, onClose = closeSheet)
+                    CouiUninstallSuccessContent(
+                        viewModel = viewModel,
+                        onClose = closeSheet,
+                        isDialog = isDialog,
+                    )
                 }
 
                 is InstallerStage.UninstallFailed -> {
                     CouiUninstallFailedContent(
                         viewModel = viewModel,
                         onClose = closeSheet,
+                        isDialog = isDialog,
                     )
                 }
 
@@ -630,11 +670,15 @@ fun CouiInstallerPage(
                         installerLabel = stage.installerLabel,
                         onCancel = closeSheet,
                         onRestore = { viewModel.dispatch(InstallerViewAction.StartUnarchive) },
+                        isDialog = isDialog,
                     )
                 }
 
                 is InstallerStage.Unarchiving -> {
-                    CouiLoadingContent(statusText = stringResource(R.string.unarchive_restoring))
+                    CouiLoadingContent(
+                        statusText = stringResource(R.string.unarchive_restoring),
+                        isDialog = isDialog,
+                    )
                 }
 
                 is InstallerStage.UnarchiveError -> {
@@ -644,6 +688,7 @@ fun CouiInstallerPage(
                         installerLabel = stage.installerLabel,
                         onClose = closeSheet,
                         onPrimaryAction = { viewModel.dispatch(InstallerViewAction.OpenUnarchiveErrorAction) },
+                        isDialog = isDialog,
                     )
                 }
 
@@ -651,6 +696,7 @@ fun CouiInstallerPage(
                     CouiNonInstallFailedContent(
                         error = error,
                         onClose = closeSheet,
+                        isDialog = isDialog,
                     )
                 }
 
@@ -658,6 +704,7 @@ fun CouiInstallerPage(
                     CouiNonInstallFailedContent(
                         error = error,
                         onClose = closeSheet,
+                        isDialog = isDialog,
                     )
                 }
 
@@ -668,11 +715,15 @@ fun CouiInstallerPage(
                         } else {
                             stringResource(R.string.installer_analysing)
                         },
+                        isDialog = isDialog,
                     )
                 }
 
                 else -> {
-                    CouiLoadingContent(statusText = stringResource(R.string.loading))
+                    CouiLoadingContent(
+                        statusText = stringResource(R.string.loading),
+                        isDialog = isDialog,
+                    )
                 }
             }
         }
@@ -721,27 +772,46 @@ fun CouiInstallerPage(
             useDynamicColor = useDynamicColor && temporarySeedColor == null,
             compatStatusBarColor = false,
         ) {
-            val radius = if (showBottomSheet.value) 30 else 0
-            AnimatedContent(
-                targetState = radius,
-                label = "CouiBlurTransition",
-                transitionSpec = {
-                    fadeIn(animationSpec = tween(durationMillis = 350)) togetherWith
-                        fadeOut(animationSpec = tween(durationMillis = 350))
-                },
-            ) { targetState ->
-                WindowBlurEffect(useBlur = settings.useBlur, blurRadius = targetState)
+            var hasEntered by remember { mutableStateOf(false) }
+            LaunchedEffect(Unit) {
+                hasEntered = true
             }
+            val targetBlurRadius = if (hasEntered && showBottomSheet.value) 56 else 0
+            val animatedBlurRadius by animateIntAsState(
+                targetValue = targetBlurRadius,
+                animationSpec = if (targetBlurRadius > 0) {
+                    tween(durationMillis = 280, easing = CubicBezierEasing(0.3f, 0f, 0.1f, 1f))
+                } else {
+                    tween(durationMillis = 180, easing = CubicBezierEasing(0.3f, 0f, 1f, 1f))
+                },
+                label = "CouiBlurRadius",
+            )
+            WindowBlurEffect(useBlur = settings.useBlur, blurRadius = animatedBlurRadius)
 
-            // Translucent InstallerActivity has an empty host window layer, so keep both shells
-            // opaque with authentic ColorOS panel colors while WindowBlurEffect blurs behind them.
+            val panelBackgroundColor = couiInstallerPanelBackgroundColor(useBlur = settings.useBlur)
+
+            // Translucent InstallerActivity has an empty host window layer, so keep inner PixelCopy
+            // backdrop capture off while WindowBlurEffect blurs behind the translucent panel shells.
             CompositionLocalProvider(LocalBlurEnabled provides false) {
-                if (settings.useCouiDialog) {
+                if (isDialog) {
+                    val showDialogTopHeader = when (stage) {
+                        is InstallerStage.InstallPrepare -> showSettings || showPermissions
+                        is InstallerStage.Installing,
+                        is InstallerStage.InstallSuccess,
+                        is InstallerStage.UninstallReady,
+                        is InstallerStage.Uninstalling,
+                        is InstallerStage.UninstallSuccess,
+                        is InstallerStage.UninstallFailed,
+                        -> false
+                        is InstallerStage.InstallFailed -> error is ModuleInstallException
+                        else -> true
+                    }
+
                     WindowDialog(
                         show = showBottomSheet.value,
-                        backgroundColor = couiSheetBackgroundColor(),
-                        title = sheetTitle,
-                        insideMargin = DpSize(16.dp, 14.dp),
+                        backgroundColor = panelBackgroundColor,
+                        title = null,
+                        insideMargin = DpSize(0.dp, 0.dp),
                         onDismissFinished = {
                             val action = pendingDismissAction.value
                             pendingDismissAction.value = null
@@ -749,20 +819,21 @@ fun CouiInstallerPage(
                         },
                         onDismissRequest = requestDismiss,
                     ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            startActionContent()
-                            Spacer(Modifier.weight(1f))
-                            endActionContent()
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            if (showDialogTopHeader) {
+                                CouiDialogTopHeader(
+                                    title = sheetTitle,
+                                    startAction = startActionContent,
+                                    endAction = endActionContent,
+                                )
+                            }
+                            sheetContent()
                         }
-                        sheetContent()
                     }
                 } else {
                     WindowBottomSheet(
                         show = showBottomSheet.value,
-                        backgroundColor = couiSheetBackgroundColor(),
+                        backgroundColor = panelBackgroundColor,
                         showDragHandle = true,
                         startAction = startActionContent,
                         endAction = endActionContent,

@@ -34,6 +34,7 @@ import com.rosan.installer.domain.engine.model.install.SessionMode
 import com.rosan.installer.domain.engine.model.packageinfo.AppEntity
 import com.rosan.installer.domain.engine.model.packageinfo.PackageAnalysisResult
 import com.rosan.installer.domain.engine.model.source.DataType
+import com.rosan.installer.ui.page.coui.installer.components.CouiInstallerButtonBar
 import com.rosan.installer.ui.page.coui.widgets.CouiCheckboxWidget
 import com.rosan.installer.ui.page.coui.widgets.CouiInstallerTipCard
 import com.rosan.installer.ui.page.coui.widgets.CouiMultiApkCheckboxWidget
@@ -62,6 +63,7 @@ fun CouiInstallChoiceContent(
     onSelectMixedModuleType: (Boolean) -> Unit,
     onBackToTypeChoice: () -> Unit,
     onCancel: () -> Unit,
+    isDialog: Boolean = false,
 ) {
     val isDarkMode = InstallerTheme.isDark
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -99,22 +101,32 @@ fun CouiInstallChoiceContent(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .navigationBarsPadding(),
+            .then(if (isDialog) Modifier else Modifier.navigationBarsPadding()),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         val cardText = sourceType.getSupportSubtitle(selectionMode = selectionMode)
-        cardText?.let { CouiInstallerTipCard(it) }
+        cardText?.let {
+            Box(modifier = if (isDialog) Modifier.padding(horizontal = 16.dp) else Modifier) {
+                CouiInstallerTipCard(it)
+            }
+        }
 
         AnimatedVisibility(
             visible = errorMessage != null,
             enter = expandVertically() + fadeIn(),
             exit = shrinkVertically() + fadeOut(),
         ) {
-            CouiWarningCard(isDark = isDarkMode, message = errorMessage ?: "")
+            Box(modifier = if (isDialog) Modifier.padding(horizontal = 16.dp) else Modifier) {
+                CouiWarningCard(isDark = isDarkMode, message = errorMessage ?: "")
+            }
         }
 
         if (isMixedModuleZip && selectionMode == MmzSelectionMode.INITIAL_CHOICE && totalModuleCount == 1) {
-            Box(modifier = Modifier.weight(1f, fill = false)) {
+            Box(
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .then(if (isDialog) Modifier.padding(horizontal = 16.dp, vertical = 4.dp) else Modifier),
+            ) {
                 CouiMixedModuleZipInitialChoice(
                     analysisResults = analysisResults,
                     viewModel = viewModel,
@@ -134,7 +146,11 @@ fun CouiInstallChoiceContent(
                 analysisResults
             }
 
-            Box(modifier = Modifier.weight(1f, fill = false)) {
+            Box(
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .then(if (isDialog) Modifier.padding(horizontal = 16.dp) else Modifier),
+            ) {
                 CouiChoiceLazyList(
                     analysisResults = resultsForList,
                     viewModel = viewModel,
@@ -146,43 +162,66 @@ fun CouiInstallChoiceContent(
         }
 
         if (!isInstallTypeChoice) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 18.dp, bottom = if (isGestureNavigation()) 20.dp else 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (isMultiApk || isMixedModuleZip) {
-                    val isBack = isMixedModuleZip && selectionMode == MmzSelectionMode.APK_CHOICE
-                    TextButton(
-                        onClick = {
-                            if (isBack) onBackToTypeChoice() else onCancel()
-                        },
-                        text = stringResource(if (isBack) R.string.back else R.string.cancel),
-                        modifier = Modifier.weight(1f),
-                    )
+            val showNegativeButton = isMultiApk || isMixedModuleZip
+            val isBack = isMixedModuleZip && selectionMode == MmzSelectionMode.APK_CHOICE
+            val showPrimaryButton = isMultiApk ||
+                (!isModuleApk && !isMixedModuleZip) ||
+                (isMixedModuleZip && selectionMode == MmzSelectionMode.APK_CHOICE)
+
+            val (currentPrimaryTextRes, currentPrimaryAction) =
+                if (isMixedModuleZip && selectionMode == MmzSelectionMode.APK_CHOICE) {
+                    R.string.install to { viewModel.dispatch(InstallerViewAction.InstallMultiple) }
+                } else {
+                    primaryButtonTextRes to primaryButtonAction
                 }
 
-                val showPrimaryButton = isMultiApk ||
-                    (!isModuleApk && !isMixedModuleZip) ||
-                    (isMixedModuleZip && selectionMode == MmzSelectionMode.APK_CHOICE)
-
+            if (isDialog) {
                 if (showPrimaryButton) {
-                    val (currentPrimaryTextRes, currentPrimaryAction) =
-                        if (isMixedModuleZip && selectionMode == MmzSelectionMode.APK_CHOICE) {
-                            R.string.install to { viewModel.dispatch(InstallerViewAction.InstallMultiple) }
+                    CouiInstallerButtonBar(
+                        negativeText = if (showNegativeButton) stringResource(if (isBack) R.string.back else R.string.cancel) else null,
+                        onNegativeClick = if (showNegativeButton) {
+                            { if (isBack) onBackToTypeChoice() else onCancel() }
                         } else {
-                            primaryButtonTextRes to primaryButtonAction
-                        }
-
-                    TextButton(
-                        onClick = currentPrimaryAction,
-                        text = stringResource(currentPrimaryTextRes),
-                        colors = ButtonDefaults.textButtonColorsPrimary(),
-                        enabled = isPrimaryActionEnabled,
-                        modifier = Modifier.weight(1f),
+                            null
+                        },
+                        positiveText = stringResource(currentPrimaryTextRes),
+                        onPositiveClick = currentPrimaryAction,
+                        positiveEnabled = isPrimaryActionEnabled,
                     )
+                } else if (showNegativeButton) {
+                    CouiInstallerButtonBar(
+                        positiveText = stringResource(if (isBack) R.string.back else R.string.cancel),
+                        onPositiveClick = { if (isBack) onBackToTypeChoice() else onCancel() },
+                        positiveRecommended = false,
+                    )
+                }
+            } else {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 18.dp, bottom = if (isGestureNavigation()) 20.dp else 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (showNegativeButton) {
+                        TextButton(
+                            onClick = {
+                                if (isBack) onBackToTypeChoice() else onCancel()
+                            },
+                            text = stringResource(if (isBack) R.string.back else R.string.cancel),
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+
+                    if (showPrimaryButton) {
+                        TextButton(
+                            onClick = currentPrimaryAction,
+                            text = stringResource(currentPrimaryTextRes),
+                            colors = ButtonDefaults.textButtonColorsPrimary(),
+                            enabled = isPrimaryActionEnabled,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
                 }
             }
         }

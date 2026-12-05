@@ -25,7 +25,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -76,7 +75,6 @@ import io.github.suqi8.coui.kmp.basic.ListPopupDefaults
 import io.github.suqi8.coui.kmp.basic.PopupPositionProvider
 import io.github.suqi8.coui.kmp.basic.Text
 import io.github.suqi8.coui.kmp.basic.TextButton
-import io.github.suqi8.coui.kmp.blur.LocalBlurEnabled
 import io.github.suqi8.coui.kmp.icon.COUIIcons
 import io.github.suqi8.coui.kmp.icon.extended.Close
 import io.github.suqi8.coui.kmp.icon.extended.Delete
@@ -260,30 +258,28 @@ fun CouiHistoryPage(
     )
 
     selectedRecord?.let { record ->
-        CompositionLocalProvider(LocalBlurEnabled provides false) {
-            WindowBottomSheet(
-                show = showRecordDetailSheet,
-                backgroundColor = couiSheetBackgroundColor(),
-                showDragHandle = true,
-                startAction = {
-                    val dismissState = LocalDismissState.current
-                    CouiBackButton(
-                        icon = COUIIcons.Close,
-                        contentDescription = stringResource(R.string.close),
-                        onClick = { dismissState?.invoke() ?: run { showRecordDetailSheet = false } },
-                    )
-                },
-                title = record.appLabel ?: record.packageName,
-                insideMargin = DpSize(24.dp, 0.dp),
-                onDismissRequest = { showRecordDetailSheet = false },
-                onDismissFinished = { selectedRecord = null },
-            ) {
-                CouiHistoryRecordDetailContent(
-                    record = record,
-                    isSystemApp = state.isSystemApp,
-                    modifier = Modifier.fillMaxWidth(),
+        WindowBottomSheet(
+            show = showRecordDetailSheet,
+            backgroundColor = couiSheetBackgroundColor(),
+            showDragHandle = true,
+            startAction = {
+                val dismissState = LocalDismissState.current
+                CouiBackButton(
+                    icon = COUIIcons.Close,
+                    contentDescription = stringResource(R.string.close),
+                    onClick = { dismissState?.invoke() ?: run { showRecordDetailSheet = false } },
                 )
-            }
+            },
+            title = record.appLabel ?: record.packageName,
+            insideMargin = DpSize(24.dp, 0.dp),
+            onDismissRequest = { showRecordDetailSheet = false },
+            onDismissFinished = { selectedRecord = null },
+        ) {
+            CouiHistoryRecordDetailContent(
+                record = record,
+                isSystemApp = state.isSystemApp,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
     }
 }

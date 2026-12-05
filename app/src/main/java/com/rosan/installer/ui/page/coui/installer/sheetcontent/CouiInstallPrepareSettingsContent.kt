@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -29,7 +31,10 @@ import io.github.suqi8.coui.kmp.basic.Card
 import io.github.suqi8.coui.kmp.basic.CardDefaults
 
 @Composable
-fun CouiPrepareSettingsContent(viewModel: InstallerViewModel) {
+fun CouiPrepareSettingsContent(
+    viewModel: InstallerViewModel,
+    isDialog: Boolean = false,
+) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val settings = uiState.viewSettings
     val config = uiState.config
@@ -41,7 +46,16 @@ fun CouiPrepareSettingsContent(viewModel: InstallerViewModel) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(bottom = if (isGestureNavigation()) 20.dp else 8.dp),
+            .then(
+                if (isDialog) {
+                    Modifier
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp)
+                        .padding(bottom = 16.dp)
+                } else {
+                    Modifier.padding(bottom = if (isGestureNavigation()) 20.dp else 8.dp)
+                },
+            ),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         CouiInstallerTipCard(stringResource(R.string.installer_temp_settings_tip))
@@ -117,10 +131,12 @@ fun CouiPrepareSettingsContent(viewModel: InstallerViewModel) {
                 },
             )
         }
-        Spacer(
-            modifier = Modifier
-                .navigationBarsPadding()
-                .height(if (isGestureNavigation()) 20.dp else 0.dp),
-        )
+        if (!isDialog) {
+            Spacer(
+                modifier = Modifier
+                    .navigationBarsPadding()
+                    .height(if (isGestureNavigation()) 20.dp else 0.dp),
+            )
+        }
     }
 }

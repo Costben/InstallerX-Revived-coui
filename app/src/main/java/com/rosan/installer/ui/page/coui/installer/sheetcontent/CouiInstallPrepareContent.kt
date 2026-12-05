@@ -10,9 +10,11 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -22,6 +24,8 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -56,9 +60,12 @@ import com.rosan.installer.domain.settings.model.config.Authorizer
 import com.rosan.installer.ui.icons.AppIcons
 import com.rosan.installer.ui.page.coui.installer.components.CouiAdaptiveInfoRow
 import com.rosan.installer.ui.page.coui.installer.components.CouiAppInfoSlot
+import com.rosan.installer.ui.page.coui.installer.components.CouiInstallerButtonBar
+import com.rosan.installer.ui.page.coui.widgets.CouiBackButton
 import com.rosan.installer.ui.page.coui.widgets.CouiInfoChipGroup
 import com.rosan.installer.ui.page.coui.widgets.CouiInstallerTipCard
 import com.rosan.installer.ui.page.coui.widgets.CouiNavigationItemWidget
+import com.rosan.installer.ui.page.coui.widgets.CouiToolbarActionButton
 import com.rosan.installer.ui.page.coui.widgets.couiSheetCardColors
 import com.rosan.installer.ui.page.main.installer.InstallerViewAction
 import com.rosan.installer.ui.page.main.installer.InstallerViewModel
@@ -76,6 +83,11 @@ import io.github.suqi8.coui.kmp.basic.HorizontalDivider
 import io.github.suqi8.coui.kmp.basic.Icon
 import io.github.suqi8.coui.kmp.basic.Text
 import io.github.suqi8.coui.kmp.basic.TextButton
+import io.github.suqi8.coui.kmp.icon.COUIIcons
+import io.github.suqi8.coui.kmp.icon.extended.Back
+import io.github.suqi8.coui.kmp.icon.extended.ExpandLess
+import io.github.suqi8.coui.kmp.icon.extended.ExpandMore
+import io.github.suqi8.coui.kmp.icon.extended.Settings
 import io.github.suqi8.coui.kmp.theme.COUITheme
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
@@ -89,6 +101,9 @@ fun CouiInstallPrepareContent(
     onCancel: () -> Unit,
     onInstall: () -> Unit,
     onLongInstall: (() -> Unit)?,
+    isDialog: Boolean = false,
+    onBackClick: (() -> Unit)? = null,
+    onSettingsClick: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val clipboard = LocalClipboard.current
@@ -333,17 +348,189 @@ fun CouiInstallPrepareContent(
     val notices = installStateResult.notices
     val buttonTextId = installStateResult.buttonTextId
 
+    val isInvalidSplitInstall = currentPackage.installedAppInfo == null &&
+        entityToInstall == null &&
+        selectedEntities.any { it is AppEntity.SplitEntity }
+
+    val canInstallBaseEntity = (primaryEntity as? AppEntity.BaseEntity)?.let { base ->
+        if (entityToInstall != null) {
+            base.minSdk?.toIntOrNull()?.let { sdk -> sdk <= Build.VERSION.SDK_INT } ?: true
+        } else {
+            isSplitUpdateMode
+        }
+    } ?: false
+
+    val canInstallModuleEntity = (primaryEntity as? AppEntity.ModuleEntity)?.let {
+        settings.enableModuleInstall
+    } ?: false
+
+    val canInstallSplitEntity = (primaryEntity as? AppEntity.SplitEntity)?.let {
+        currentPackage.installedAppInfo != null
+    } ?: false
+
+    val canInstall = !installStateResult.isOplusOsdkIncompatible &&
+        (canInstallBaseEntity || canInstallModuleEntity || canInstallSplitEntity)
+
+    val hasPermissionsAction = rawBaseEntity?.permissions?.isNotEmpty() == true
+    val hasInstallOptionsAction = config.authorizer != Authorizer.Dhizuku && config.authorizer != Authorizer.None
+    val hasSelectSplitsAction = currentPackage.appEntities.size > 1
+    val showExpandButton = rawBaseEntity != null && settings.showExtendedMenu &&
+        (hasPermissionsAction || hasInstallOptionsAction || hasSelectSplitsAction)
+
+    val onIconClick = if (settings.labTapIconToShare) {
+        { viewModel.dispatch(InstallerViewAction.ShareApp(primaryEntity)) }
+    } else {
+        null
+    }
+
+    if (isDialog) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Box(
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .fillMaxWidth(),
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp)
+                        .padding(top = 20.dp, bottom = 8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    CouiAppInfoSlot(
+                        appInfo = appInfo,
+                        iconSize = 56.dp,
+                        onIconClick = onIconClick,
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    CouiInfoChipGroup(
+                        modifier = Modifier.padding(horizontal = 4.dp),
+                        notices = notices,
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 2.dp),
+                        cornerRadius = CardDefaults.GroupCornerRadius,
+                        weight = CardDefaults.GroupWeight,
+                        colors = couiSheetCardColors(),
+                    ) {
+                        CouiPrepareInfoCardRows(
+                            primaryEntity = primaryEntity,
+                            installedAppInfo = currentPackage.installedAppInfo,
+                            installedModuleInfo = currentPackage.installedModuleInfo,
+                            totalSelectedSize = totalSelectedSize,
+                            isSplitUpdateMode = isSplitUpdateMode,
+                            displaySdk = config.displaySdk,
+                            displaySize = config.displaySize,
+                            hideIdenticalComparisons = settings.hideIdenticalComparisons,
+                            showOppoSpecial = settings.showOPPOSpecial,
+                        )
+
+                        if (showExpandButton) {
+                            AnimatedVisibility(
+                                visible = isExpanded,
+                                enter = fadeIn() + expandVertically(),
+                                exit = fadeOut() + shrinkVertically(),
+                            ) {
+                                Column(modifier = Modifier.fillMaxWidth()) {
+                                    HorizontalDivider(
+                                        modifier = Modifier.padding(horizontal = 16.dp),
+                                        color = COUITheme.colorScheme.dividerLine,
+                                    )
+                                    CouiPrepareExtendedActionItems(
+                                        hasPermissionsAction = hasPermissionsAction,
+                                        hasInstallOptionsAction = hasInstallOptionsAction,
+                                        hasSelectSplitsAction = hasSelectSplitsAction,
+                                        viewModel = viewModel,
+                                    )
+                                }
+                            }
+                            HorizontalDivider(
+                                modifier = Modifier.padding(horizontal = 16.dp),
+                                color = COUITheme.colorScheme.dividerLine,
+                            )
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { isExpanded = !isExpanded }
+                                    .padding(horizontal = 16.dp, vertical = 11.dp),
+                                horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = stringResource(if (isExpanded) R.string.collapse else R.string.more),
+                                    style = COUITheme.textStyles.footnote1,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = COUITheme.colorScheme.primary,
+                                )
+                                Icon(
+                                    imageVector = if (isExpanded) COUIIcons.ExpandLess else COUIIcons.ExpandMore,
+                                    contentDescription = null,
+                                    tint = COUITheme.colorScheme.primary,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                            }
+                        }
+                    }
+
+                    CouiPrepareTipsAndLabSection(
+                        isInvalidSplitInstall = isInvalidSplitInstall,
+                        isSplitUpdateMode = isSplitUpdateMode,
+                        primaryEntity = primaryEntity,
+                        displaySdk = config.displaySdk,
+                        showLabSection = !isExpanded && (settings.labShowFilePath || settings.labShowInstallInitiator),
+                        showFilePath = settings.labShowFilePath,
+                        showInstallInitiator = settings.labShowInstallInitiator,
+                        selectedEntitiesCount = selectedEntities.size,
+                        initiatorAppLabel = uiState.initiatorAppLabel,
+                    )
+                }
+
+                if (onBackClick != null) {
+                    CouiBackButton(
+                        icon = COUIIcons.Back,
+                        contentDescription = stringResource(R.string.back),
+                        onClick = onBackClick,
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .padding(top = 16.dp, start = 16.dp),
+                    )
+                }
+                if (onSettingsClick != null) {
+                    CouiToolbarActionButton(
+                        icon = COUIIcons.Settings,
+                        contentDescription = stringResource(R.string.installer_settings),
+                        onClick = onSettingsClick,
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(top = 16.dp, end = 16.dp),
+                    )
+                }
+            }
+
+            CouiInstallerButtonBar(
+                negativeText = stringResource(R.string.cancel),
+                onNegativeClick = onCancel,
+                positiveText = stringResource(buttonTextId),
+                onPositiveClick = onInstall,
+                positiveEnabled = canInstall,
+                onPositiveLongClick = onLongInstall,
+            )
+        }
+        return
+    }
+
     LazyColumn(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         item {
             CouiAppInfoSlot(
                 appInfo = appInfo,
-                onIconClick = if (settings.labTapIconToShare) {
-                    { viewModel.dispatch(InstallerViewAction.ShareApp(primaryEntity)) }
-                } else {
-                    null
-                },
+                onIconClick = onIconClick,
             )
         }
         item { Spacer(modifier = Modifier.height(8.dp)) }
@@ -363,139 +550,17 @@ fun CouiInstallPrepareContent(
                 weight = CardDefaults.GroupWeight,
                 colors = couiSheetCardColors(),
             ) {
-                Column(
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    when (primaryEntity) {
-                        is AppEntity.BaseEntity -> {
-                            CouiAdaptiveInfoRow(
-                                labelResId = R.string.installer_version_name_label,
-                                newValue = primaryEntity.versionName,
-                                oldValue = currentPackage.installedAppInfo?.versionName,
-                                isUninstalled = currentPackage.installedAppInfo?.isUninstalled ?: false,
-                                isArchived = currentPackage.installedAppInfo?.isArchived ?: false,
-                                hideIdenticalComparison = settings.hideIdenticalComparisons,
-                            )
-                            HorizontalDivider(color = COUITheme.colorScheme.dividerLine)
-                            CouiAdaptiveInfoRow(
-                                labelResId = R.string.installer_version_code_label,
-                                newValue = primaryEntity.versionCode.toString(),
-                                oldValue = currentPackage.installedAppInfo?.versionCode?.toString(),
-                                isUninstalled = currentPackage.installedAppInfo?.isUninstalled ?: false,
-                                isArchived = currentPackage.installedAppInfo?.isArchived ?: false,
-                                hideIdenticalComparison = settings.hideIdenticalComparisons,
-                            )
-                            CouiSdkComparison(
-                                entityToInstall = primaryEntity,
-                                preInstallAppInfo = currentPackage.installedAppInfo,
-                                displaySDK = config.displaySdk,
-                                hideIdenticalComparison = settings.hideIdenticalComparisons,
-                            )
-
-                            AnimatedVisibility(visible = config.displaySize && primaryEntity.size > 0) {
-                                val oldSize = currentPackage.installedAppInfo?.packageSize ?: 0L
-                                val oldSizeStr = if (oldSize > 0 && !isSplitUpdateMode) oldSize.formatSize() else null
-                                val newSizeStr = totalSelectedSize.formatSize()
-
-                                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    HorizontalDivider(color = COUITheme.colorScheme.dividerLine)
-                                    CouiAdaptiveInfoRow(
-                                        labelResId = R.string.installer_package_size_label,
-                                        newValue = newSizeStr,
-                                        oldValue = oldSizeStr,
-                                        hideIdenticalComparison = settings.hideIdenticalComparisons,
-                                    )
-                                }
-                            }
-
-                            val isOppoOrOnePlus = DeviceConfig.currentManufacturer == Manufacturer.OPPO ||
-                                DeviceConfig.currentManufacturer == Manufacturer.ONEPLUS
-                            val shouldShowOppoRow = isOppoOrOnePlus &&
-                                settings.showOPPOSpecial &&
-                                primaryEntity.sourceType == DataType.APK &&
-                                primaryEntity.minOsdkVersion != null
-
-                            AnimatedVisibility(visible = shouldShowOppoRow) {
-                                primaryEntity.minOsdkVersion?.let { version ->
-                                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                        HorizontalDivider(color = COUITheme.colorScheme.dividerLine)
-                                        CouiAdaptiveInfoRow(
-                                            labelResId = R.string.installer_package_minOsdkVersion_label,
-                                            newValue = version,
-                                            oldValue = null,
-                                        )
-                                    }
-                                }
-                            }
-                        }
-
-                        is AppEntity.ModuleEntity -> {
-                            val installedModuleInfo = currentPackage.installedModuleInfo
-                            CouiAdaptiveInfoRow(
-                                labelResId = R.string.installer_version_name_label,
-                                newValue = primaryEntity.version,
-                                oldValue = installedModuleInfo?.version,
-                                hideIdenticalComparison = settings.hideIdenticalComparisons,
-                            )
-                            HorizontalDivider(color = COUITheme.colorScheme.dividerLine)
-                            CouiAdaptiveInfoRow(
-                                labelResId = R.string.installer_version_code_label,
-                                newValue = primaryEntity.versionCode.toString(),
-                                oldValue = installedModuleInfo?.versionCode?.toString(),
-                                hideIdenticalComparison = settings.hideIdenticalComparisons,
-                            )
-                            AnimatedVisibility(visible = config.displaySdk) {
-                                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    HorizontalDivider(color = COUITheme.colorScheme.dividerLine)
-                                    CouiAdaptiveInfoRow(
-                                        labelResId = R.string.installer_module_author_label,
-                                        newValue = primaryEntity.author,
-                                        oldValue = null,
-                                    )
-                                }
-                            }
-                            AnimatedVisibility(visible = config.displaySize) {
-                                val newSizeStr = totalSelectedSize.formatSize()
-                                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    HorizontalDivider(color = COUITheme.colorScheme.dividerLine)
-                                    CouiAdaptiveInfoRow(
-                                        labelResId = R.string.installer_package_size_label,
-                                        newValue = newSizeStr,
-                                        oldValue = null,
-                                    )
-                                }
-                            }
-                        }
-
-                        is AppEntity.SplitEntity -> {
-                            CouiAdaptiveInfoRow(
-                                labelResId = R.string.installer_split_name_label,
-                                newValue = primaryEntity.splitName,
-                                oldValue = null,
-                            )
-                            CouiSdkComparison(
-                                entityToInstall = primaryEntity,
-                                preInstallAppInfo = currentPackage.installedAppInfo,
-                                displaySDK = config.displaySdk,
-                                hideIdenticalComparison = settings.hideIdenticalComparisons,
-                            )
-                            AnimatedVisibility(visible = config.displaySize) {
-                                val newSizeStr = totalSelectedSize.formatSize()
-                                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    HorizontalDivider(color = COUITheme.colorScheme.dividerLine)
-                                    CouiAdaptiveInfoRow(
-                                        labelResId = R.string.installer_package_size_label,
-                                        newValue = newSizeStr,
-                                        oldValue = null,
-                                    )
-                                }
-                            }
-                        }
-
-                        else -> {}
-                    }
-                }
+                CouiPrepareInfoCardRows(
+                    primaryEntity = primaryEntity,
+                    installedAppInfo = currentPackage.installedAppInfo,
+                    installedModuleInfo = currentPackage.installedModuleInfo,
+                    totalSelectedSize = totalSelectedSize,
+                    isSplitUpdateMode = isSplitUpdateMode,
+                    displaySdk = config.displaySdk,
+                    displaySize = config.displaySize,
+                    hideIdenticalComparisons = settings.hideIdenticalComparisons,
+                    showOppoSpecial = settings.showOPPOSpecial,
+                )
             }
         }
 
@@ -513,145 +578,29 @@ fun CouiInstallPrepareContent(
                     weight = CardDefaults.GroupWeight,
                     colors = couiSheetCardColors(),
                 ) {
-                    if (rawBaseEntity?.permissions?.isNotEmpty() == true) {
-                        CouiNavigationItemWidget(
-                            title = stringResource(R.string.permission_list),
-                            description = stringResource(R.string.permission_list_desc),
-                            onClick = { viewModel.dispatch(InstallerViewAction.ShowMiuixPermissionList) },
-                        )
-                    }
-
-                    if (config.authorizer != Authorizer.Dhizuku && config.authorizer != Authorizer.None) {
-                        CouiNavigationItemWidget(
-                            title = stringResource(R.string.config_label_install_options),
-                            description = stringResource(R.string.config_label_install_options_desc),
-                            onClick = { viewModel.dispatch(InstallerViewAction.InstallExtendedMenu) },
-                        )
-                    }
-
-                    if (currentPackage.appEntities.size > 1) {
-                        CouiNavigationItemWidget(
-                            title = stringResource(R.string.installer_select_split),
-                            description = stringResource(R.string.installer_select_split_desc),
-                            onClick = { viewModel.dispatch(InstallerViewAction.InstallChoice) },
-                        )
-                    }
+                    CouiPrepareExtendedActionItems(
+                        hasPermissionsAction = hasPermissionsAction,
+                        hasInstallOptionsAction = hasInstallOptionsAction,
+                        hasSelectSplitsAction = hasSelectSplitsAction,
+                        viewModel = viewModel,
+                    )
                 }
             }
         }
 
-        val isInvalidSplitInstall = currentPackage.installedAppInfo == null &&
-            entityToInstall == null &&
-            selectedEntities.any { it is AppEntity.SplitEntity }
-
         item {
-            AnimatedVisibility(
-                visible = isInvalidSplitInstall,
-                enter = fadeIn() + expandVertically(),
-                exit = fadeOut() + shrinkVertically(),
-            ) {
-                CouiInstallerTipCard(text = stringResource(R.string.installer_splits_invalid_tip))
-            }
+            CouiPrepareTipsAndLabSection(
+                isInvalidSplitInstall = isInvalidSplitInstall,
+                isSplitUpdateMode = isSplitUpdateMode,
+                primaryEntity = primaryEntity,
+                displaySdk = config.displaySdk,
+                showLabSection = !isExpanded && (settings.labShowFilePath || settings.labShowInstallInitiator),
+                showFilePath = settings.labShowFilePath,
+                showInstallInitiator = settings.labShowInstallInitiator,
+                selectedEntitiesCount = selectedEntities.size,
+                initiatorAppLabel = uiState.initiatorAppLabel,
+            )
         }
-
-        item {
-            AnimatedVisibility(
-                visible = isSplitUpdateMode,
-                enter = fadeIn() + expandVertically(),
-                exit = fadeOut() + shrinkVertically(),
-            ) {
-                CouiInstallerTipCard(text = stringResource(R.string.installer_splits_only_tip))
-            }
-        }
-
-        item {
-            AnimatedVisibility(
-                visible = (primaryEntity is AppEntity.ModuleEntity) &&
-                    primaryEntity.description.isNotBlank() &&
-                    config.displaySdk,
-                enter = fadeIn() + expandVertically(),
-                exit = fadeOut() + shrinkVertically(),
-            ) {
-                CouiInstallerTipCard((primaryEntity as AppEntity.ModuleEntity).description)
-            }
-        }
-
-        item {
-            AnimatedVisibility(
-                visible = !isExpanded && (settings.labShowFilePath || settings.labShowInstallInitiator),
-                enter = fadeIn() + expandVertically(),
-                exit = fadeOut() + shrinkVertically(),
-            ) {
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 6.dp),
-                    cornerRadius = CardDefaults.GroupCornerRadius,
-                    weight = CardDefaults.GroupWeight,
-                    colors = couiSheetCardColors(),
-                ) {
-                    if (settings.labShowFilePath) {
-                        val path = runCatching {
-                            val rawPath = primaryEntity.data.sourcePath()
-                            if (selectedEntities.size > 1 && rawPath != null) {
-                                rawPath.substringBeforeLast("/") + " (Multi-part)"
-                            } else {
-                                rawPath
-                            }
-                        }.getOrNull() ?: stringResource(R.string.installer_label_unknown)
-
-                        BasicComponent(
-                            title = stringResource(R.string.lab_show_apk_path_label),
-                            summary = path,
-                            onClick = {
-                                scope.launch {
-                                    val clipData = ClipData.newPlainText("APK Path", path)
-                                    clipboard.setClipEntry(clipData.toClipEntry())
-                                    context.toast(R.string.copied_format, path)
-                                }
-                            },
-                        )
-                    }
-
-                    if (settings.labShowInstallInitiator) {
-                        val initiator = uiState.initiatorAppLabel ?: stringResource(R.string.installer_label_unknown)
-
-                        BasicComponent(
-                            title = stringResource(R.string.lab_show_install_initiator_label),
-                            summary = initiator,
-                            onClick = {
-                                scope.launch {
-                                    val clipData = ClipData.newPlainText("Install Initiator", initiator)
-                                    clipboard.setClipEntry(clipData.toClipEntry())
-                                    context.toast(R.string.copied_format, initiator)
-                                }
-                            },
-                        )
-                    }
-                }
-            }
-        }
-
-        val canInstallBaseEntity = (primaryEntity as? AppEntity.BaseEntity)?.let { base ->
-            if (entityToInstall != null) {
-                base.minSdk?.toIntOrNull()?.let { sdk -> sdk <= Build.VERSION.SDK_INT } ?: true
-            } else {
-                isSplitUpdateMode
-            }
-        } ?: false
-
-        val canInstallModuleEntity = (primaryEntity as? AppEntity.ModuleEntity)?.let {
-            settings.enableModuleInstall
-        } ?: false
-
-        val canInstallSplitEntity = (primaryEntity as? AppEntity.SplitEntity)?.let {
-            currentPackage.installedAppInfo != null
-        } ?: false
-
-        val canInstall = !installStateResult.isOplusOsdkIncompatible &&
-            (canInstallBaseEntity || canInstallModuleEntity || canInstallSplitEntity)
-
-        val showExpandButton = rawBaseEntity != null && settings.showExtendedMenu
 
         item {
             val interactionSource = remember { MutableInteractionSource() }
@@ -703,6 +652,281 @@ fun CouiInstallPrepareContent(
                     colors = ButtonDefaults.textButtonColorsPrimary(),
                     modifier = Modifier.weight(1f),
                     interactionSource = interactionSource,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CouiPrepareInfoCardRows(
+    primaryEntity: AppEntity,
+    installedAppInfo: InstalledAppInfo?,
+    installedModuleInfo: com.rosan.installer.domain.engine.model.packageinfo.InstalledModuleInfo?,
+    totalSelectedSize: Long,
+    isSplitUpdateMode: Boolean,
+    displaySdk: Boolean,
+    displaySize: Boolean,
+    hideIdenticalComparisons: Boolean,
+    showOppoSpecial: Boolean,
+) {
+    Column(
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        when (primaryEntity) {
+            is AppEntity.BaseEntity -> {
+                CouiAdaptiveInfoRow(
+                    labelResId = R.string.installer_version_name_label,
+                    newValue = primaryEntity.versionName,
+                    oldValue = installedAppInfo?.versionName,
+                    isUninstalled = installedAppInfo?.isUninstalled ?: false,
+                    isArchived = installedAppInfo?.isArchived ?: false,
+                    hideIdenticalComparison = hideIdenticalComparisons,
+                )
+                HorizontalDivider(color = COUITheme.colorScheme.dividerLine)
+                CouiAdaptiveInfoRow(
+                    labelResId = R.string.installer_version_code_label,
+                    newValue = primaryEntity.versionCode.toString(),
+                    oldValue = installedAppInfo?.versionCode?.toString(),
+                    isUninstalled = installedAppInfo?.isUninstalled ?: false,
+                    isArchived = installedAppInfo?.isArchived ?: false,
+                    hideIdenticalComparison = hideIdenticalComparisons,
+                )
+                CouiSdkComparison(
+                    entityToInstall = primaryEntity,
+                    preInstallAppInfo = installedAppInfo,
+                    displaySDK = displaySdk,
+                    hideIdenticalComparison = hideIdenticalComparisons,
+                )
+
+                AnimatedVisibility(visible = displaySize && primaryEntity.size > 0) {
+                    val oldSize = installedAppInfo?.packageSize ?: 0L
+                    val oldSizeStr = if (oldSize > 0 && !isSplitUpdateMode) oldSize.formatSize() else null
+                    val newSizeStr = totalSelectedSize.formatSize()
+
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        HorizontalDivider(color = COUITheme.colorScheme.dividerLine)
+                        CouiAdaptiveInfoRow(
+                            labelResId = R.string.installer_package_size_label,
+                            newValue = newSizeStr,
+                            oldValue = oldSizeStr,
+                            hideIdenticalComparison = hideIdenticalComparisons,
+                        )
+                    }
+                }
+
+                val isOppoOrOnePlus = DeviceConfig.currentManufacturer == Manufacturer.OPPO ||
+                    DeviceConfig.currentManufacturer == Manufacturer.ONEPLUS
+                val shouldShowOppoRow = isOppoOrOnePlus &&
+                    showOppoSpecial &&
+                    primaryEntity.sourceType == DataType.APK &&
+                    primaryEntity.minOsdkVersion != null
+
+                AnimatedVisibility(visible = shouldShowOppoRow) {
+                    primaryEntity.minOsdkVersion?.let { version ->
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            HorizontalDivider(color = COUITheme.colorScheme.dividerLine)
+                            CouiAdaptiveInfoRow(
+                                labelResId = R.string.installer_package_minOsdkVersion_label,
+                                newValue = version,
+                                oldValue = null,
+                            )
+                        }
+                    }
+                }
+            }
+
+            is AppEntity.ModuleEntity -> {
+                CouiAdaptiveInfoRow(
+                    labelResId = R.string.installer_version_name_label,
+                    newValue = primaryEntity.version,
+                    oldValue = installedModuleInfo?.version,
+                    hideIdenticalComparison = hideIdenticalComparisons,
+                )
+                HorizontalDivider(color = COUITheme.colorScheme.dividerLine)
+                CouiAdaptiveInfoRow(
+                    labelResId = R.string.installer_version_code_label,
+                    newValue = primaryEntity.versionCode.toString(),
+                    oldValue = installedModuleInfo?.versionCode?.toString(),
+                    hideIdenticalComparison = hideIdenticalComparisons,
+                )
+                AnimatedVisibility(visible = displaySdk) {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        HorizontalDivider(color = COUITheme.colorScheme.dividerLine)
+                        CouiAdaptiveInfoRow(
+                            labelResId = R.string.installer_module_author_label,
+                            newValue = primaryEntity.author,
+                            oldValue = null,
+                        )
+                    }
+                }
+                AnimatedVisibility(visible = displaySize) {
+                    val newSizeStr = totalSelectedSize.formatSize()
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        HorizontalDivider(color = COUITheme.colorScheme.dividerLine)
+                        CouiAdaptiveInfoRow(
+                            labelResId = R.string.installer_package_size_label,
+                            newValue = newSizeStr,
+                            oldValue = null,
+                        )
+                    }
+                }
+            }
+
+            is AppEntity.SplitEntity -> {
+                CouiAdaptiveInfoRow(
+                    labelResId = R.string.installer_split_name_label,
+                    newValue = primaryEntity.splitName,
+                    oldValue = null,
+                )
+                CouiSdkComparison(
+                    entityToInstall = primaryEntity,
+                    preInstallAppInfo = installedAppInfo,
+                    displaySDK = displaySdk,
+                    hideIdenticalComparison = hideIdenticalComparisons,
+                )
+                AnimatedVisibility(visible = displaySize) {
+                    val newSizeStr = totalSelectedSize.formatSize()
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        HorizontalDivider(color = COUITheme.colorScheme.dividerLine)
+                        CouiAdaptiveInfoRow(
+                            labelResId = R.string.installer_package_size_label,
+                            newValue = newSizeStr,
+                            oldValue = null,
+                        )
+                    }
+                }
+            }
+
+            else -> {}
+        }
+    }
+}
+
+@Composable
+private fun CouiPrepareExtendedActionItems(
+    hasPermissionsAction: Boolean,
+    hasInstallOptionsAction: Boolean,
+    hasSelectSplitsAction: Boolean,
+    viewModel: InstallerViewModel,
+) {
+    if (hasPermissionsAction) {
+        CouiNavigationItemWidget(
+            title = stringResource(R.string.permission_list),
+            description = stringResource(R.string.permission_list_desc),
+            onClick = { viewModel.dispatch(InstallerViewAction.ShowMiuixPermissionList) },
+        )
+    }
+
+    if (hasInstallOptionsAction) {
+        CouiNavigationItemWidget(
+            title = stringResource(R.string.config_label_install_options),
+            description = stringResource(R.string.config_label_install_options_desc),
+            onClick = { viewModel.dispatch(InstallerViewAction.InstallExtendedMenu) },
+        )
+    }
+
+    if (hasSelectSplitsAction) {
+        CouiNavigationItemWidget(
+            title = stringResource(R.string.installer_select_split),
+            description = stringResource(R.string.installer_select_split_desc),
+            onClick = { viewModel.dispatch(InstallerViewAction.InstallChoice) },
+        )
+    }
+}
+
+@Composable
+private fun CouiPrepareTipsAndLabSection(
+    isInvalidSplitInstall: Boolean,
+    isSplitUpdateMode: Boolean,
+    primaryEntity: AppEntity,
+    displaySdk: Boolean,
+    showLabSection: Boolean,
+    showFilePath: Boolean,
+    showInstallInitiator: Boolean,
+    selectedEntitiesCount: Int,
+    initiatorAppLabel: String?,
+) {
+    val context = LocalContext.current
+    val clipboard = LocalClipboard.current
+    val scope = rememberCoroutineScope()
+
+    AnimatedVisibility(
+        visible = isInvalidSplitInstall,
+        enter = fadeIn() + expandVertically(),
+        exit = fadeOut() + shrinkVertically(),
+    ) {
+        CouiInstallerTipCard(text = stringResource(R.string.installer_splits_invalid_tip))
+    }
+
+    AnimatedVisibility(
+        visible = isSplitUpdateMode,
+        enter = fadeIn() + expandVertically(),
+        exit = fadeOut() + shrinkVertically(),
+    ) {
+        CouiInstallerTipCard(text = stringResource(R.string.installer_splits_only_tip))
+    }
+
+    AnimatedVisibility(
+        visible = (primaryEntity is AppEntity.ModuleEntity) &&
+            primaryEntity.description.isNotBlank() &&
+            displaySdk,
+        enter = fadeIn() + expandVertically(),
+        exit = fadeOut() + shrinkVertically(),
+    ) {
+        CouiInstallerTipCard((primaryEntity as AppEntity.ModuleEntity).description)
+    }
+
+    AnimatedVisibility(
+        visible = showLabSection,
+        enter = fadeIn() + expandVertically(),
+        exit = fadeOut() + shrinkVertically(),
+    ) {
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 6.dp),
+            cornerRadius = CardDefaults.GroupCornerRadius,
+            weight = CardDefaults.GroupWeight,
+            colors = couiSheetCardColors(),
+        ) {
+            if (showFilePath) {
+                val path = runCatching {
+                    val rawPath = primaryEntity.data.sourcePath()
+                    if (selectedEntitiesCount > 1 && rawPath != null) {
+                        rawPath.substringBeforeLast("/") + " (Multi-part)"
+                    } else {
+                        rawPath
+                    }
+                }.getOrNull() ?: stringResource(R.string.installer_label_unknown)
+
+                BasicComponent(
+                    title = stringResource(R.string.lab_show_apk_path_label),
+                    summary = path,
+                    onClick = {
+                        scope.launch {
+                            val clipData = ClipData.newPlainText("APK Path", path)
+                            clipboard.setClipEntry(clipData.toClipEntry())
+                            context.toast(R.string.copied_format, path)
+                        }
+                    },
+                )
+            }
+
+            if (showInstallInitiator) {
+                val initiator = initiatorAppLabel ?: stringResource(R.string.installer_label_unknown)
+
+                BasicComponent(
+                    title = stringResource(R.string.lab_show_install_initiator_label),
+                    summary = initiator,
+                    onClick = {
+                        scope.launch {
+                            val clipData = ClipData.newPlainText("Install Initiator", initiator)
+                            clipboard.setClipEntry(clipData.toClipEntry())
+                            context.toast(R.string.copied_format, initiator)
+                        }
+                    },
                 )
             }
         }

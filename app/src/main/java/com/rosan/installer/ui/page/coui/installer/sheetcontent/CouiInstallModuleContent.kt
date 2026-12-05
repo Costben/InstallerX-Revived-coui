@@ -26,6 +26,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rosan.installer.R
+import com.rosan.installer.ui.page.coui.installer.components.CouiInstallerButtonBar
 import com.rosan.installer.ui.page.coui.widgets.couiSheetCardColors
 import com.rosan.installer.ui.util.KeyEventBlocker
 import com.rosan.installer.ui.util.isGestureNavigation
@@ -35,6 +36,7 @@ import io.github.suqi8.coui.kmp.basic.CardDefaults
 import io.github.suqi8.coui.kmp.basic.InfiniteProgressIndicator
 import io.github.suqi8.coui.kmp.basic.Text
 import io.github.suqi8.coui.kmp.basic.TextButton
+import io.github.suqi8.coui.kmp.layout.DialogButtonBarDefaults
 import io.github.suqi8.coui.kmp.theme.COUITheme
 
 @Composable
@@ -42,6 +44,7 @@ fun CouiInstallModuleContent(
     outputLines: List<String>,
     isFinished: Boolean,
     onClose: () -> Unit,
+    isDialog: Boolean = false,
 ) {
     KeyEventBlocker {
         it.key == Key.VolumeDown || it.key == Key.VolumeUp
@@ -66,8 +69,9 @@ fun CouiInstallModuleContent(
         Card(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 280.dp)
-                .weight(1f, fill = false),
+                .heightIn(min = if (isDialog) 220.dp else 280.dp)
+                .weight(1f, fill = false)
+                .then(if (isDialog) Modifier.padding(horizontal = 16.dp, vertical = 6.dp) else Modifier),
             cornerRadius = CardDefaults.GroupCornerRadius,
             weight = CardDefaults.GroupWeight,
             colors = couiSheetCardColors(),
@@ -87,30 +91,61 @@ fun CouiInstallModuleContent(
             }
         }
 
-        Spacer(modifier = Modifier.height(8.dp))
-
-        if (isFinished) {
-            TextButton(
-                text = stringResource(R.string.close),
-                onClick = onClose,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .padding(top = 18.dp, bottom = if (isGestureNavigation()) 20.dp else 8.dp),
-            )
+        if (isDialog) {
+            if (isFinished) {
+                CouiInstallerButtonBar(
+                    positiveText = stringResource(R.string.close),
+                    onPositiveClick = onClose,
+                    positiveRecommended = false,
+                )
+            } else {
+                Button(
+                    enabled = false,
+                    onClick = {},
+                    cornerRadius = DialogButtonBarDefaults.ButtonHeight / 2,
+                    minHeight = DialogButtonBarDefaults.ButtonHeight,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(
+                            start = DialogButtonBarDefaults.ButtonBarPaddingHorizontal,
+                            top = DialogButtonBarDefaults.ButtonBarPaddingTop,
+                            end = DialogButtonBarDefaults.ButtonBarPaddingHorizontal,
+                            bottom = DialogButtonBarDefaults.ButtonBarPaddingBottom,
+                        ),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        InfiniteProgressIndicator()
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Text(text = stringResource(R.string.installer_installing))
+                    }
+                }
+            }
         } else {
-            Button(
-                enabled = false,
-                onClick = {},
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .padding(top = 18.dp, bottom = if (isGestureNavigation()) 20.dp else 8.dp),
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    InfiniteProgressIndicator()
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Text(text = stringResource(R.string.installer_installing))
+            Spacer(modifier = Modifier.height(8.dp))
+
+            if (isFinished) {
+                TextButton(
+                    text = stringResource(R.string.close),
+                    onClick = onClose,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
+                        .padding(top = 18.dp, bottom = if (isGestureNavigation()) 20.dp else 8.dp),
+                )
+            } else {
+                Button(
+                    enabled = false,
+                    onClick = {},
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
+                        .padding(top = 18.dp, bottom = if (isGestureNavigation()) 20.dp else 8.dp),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        InfiniteProgressIndicator()
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Text(text = stringResource(R.string.installer_installing))
+                    }
                 }
             }
         }

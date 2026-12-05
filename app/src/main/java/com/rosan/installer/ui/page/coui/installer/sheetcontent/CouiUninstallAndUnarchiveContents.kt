@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -29,6 +30,8 @@ import com.rosan.installer.domain.archive.model.UnarchiveErrorAction
 import com.rosan.installer.domain.archive.model.UnarchiveStatus
 import com.rosan.installer.domain.engine.model.install.UninstallFlags
 import com.rosan.installer.ui.page.coui.installer.components.CouiAppInfoSlot
+import com.rosan.installer.ui.page.coui.installer.components.CouiCompactIdentityRow
+import com.rosan.installer.ui.page.coui.installer.components.CouiInstallerButtonBar
 import com.rosan.installer.ui.page.coui.widgets.CouiCheckboxWidget
 import com.rosan.installer.ui.page.coui.widgets.CouiErrorTextBlock
 import com.rosan.installer.ui.page.coui.widgets.couiSheetCardColors
@@ -46,6 +49,7 @@ import io.github.suqi8.coui.kmp.basic.Text
 import io.github.suqi8.coui.kmp.basic.TextButton
 import io.github.suqi8.coui.kmp.icon.COUIIcons
 import io.github.suqi8.coui.kmp.icon.basic.Check
+import io.github.suqi8.coui.kmp.layout.DialogButtonBarDefaults
 import io.github.suqi8.coui.kmp.theme.COUITheme
 
 @Composable
@@ -53,6 +57,7 @@ fun CouiUninstallPrepareContent(
     viewModel: InstallerViewModel,
     onCancel: () -> Unit,
     onUninstall: () -> Unit,
+    isDialog: Boolean = false,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val info = uiState.uiUninstallInfo ?: return
@@ -67,96 +72,114 @@ fun CouiUninstallPrepareContent(
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        CouiAppInfoSlot(
-            appInfo = AppInfoState(
-                icon = uiState.displayIcons[info.packageName],
-                label = info.appLabel ?: "Unknown App",
-                packageName = info.packageName,
-            ),
-        )
-        Spacer(modifier = Modifier.height(20.dp))
-
-        if (isArchived) {
-            Text(
-                text = stringResource(R.string.uninstall_archive_message),
-                modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
-                color = COUITheme.colorScheme.onSurfaceVariantSummary,
-                textAlign = TextAlign.Center,
-                style = COUITheme.textStyles.body1,
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(if (isDialog) Modifier.padding(horizontal = 16.dp, vertical = 6.dp) else Modifier),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            CouiAppInfoSlot(
+                appInfo = AppInfoState(
+                    icon = uiState.displayIcons[info.packageName],
+                    label = info.appLabel ?: "Unknown App",
+                    packageName = info.packageName,
+                ),
+                iconSize = if (isDialog) 56.dp else 68.dp,
             )
-        } else {
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 8.dp),
-                cornerRadius = CardDefaults.GroupCornerRadius,
-                weight = CardDefaults.GroupWeight,
-                colors = couiSheetCardColors(),
-            ) {
-                CouiCheckboxWidget(
-                    title = stringResource(id = R.string.uninstall_keep_data),
-                    description = stringResource(id = R.string.uninstall_keep_data_desc),
-                    checked = deleteKeepData,
-                    onCheckedChange = { isChecked ->
-                        viewModel.dispatch(
-                            InstallerViewAction.ToggleUninstallFlag(
-                                flag = UninstallFlags.DELETE_KEEP_DATA,
-                                enable = isChecked,
-                            ),
-                        )
-                    },
+            Spacer(modifier = Modifier.height(if (isDialog) 12.dp else 20.dp))
+
+            if (isArchived) {
+                Text(
+                    text = stringResource(R.string.uninstall_archive_message),
+                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+                    color = COUITheme.colorScheme.onSurfaceVariantSummary,
+                    textAlign = TextAlign.Center,
+                    style = COUITheme.textStyles.body1,
                 )
-                CouiCheckboxWidget(
-                    title = stringResource(id = R.string.uninstall_all_users),
-                    description = stringResource(id = R.string.uninstall_all_users_desc),
-                    checked = deleteAllUsers,
-                    onCheckedChange = { isChecked ->
-                        viewModel.dispatch(
-                            InstallerViewAction.ToggleUninstallFlag(
-                                flag = UninstallFlags.DELETE_ALL_USERS,
-                                enable = isChecked,
-                            ),
-                        )
-                    },
-                )
-                CouiCheckboxWidget(
-                    title = stringResource(id = R.string.uninstall_delete_system_app),
-                    description = stringResource(id = R.string.uninstall_delete_system_app_desc),
-                    checked = deleteSystemApp,
-                    onCheckedChange = { isChecked ->
-                        viewModel.dispatch(
-                            InstallerViewAction.ToggleUninstallFlag(
-                                flag = UninstallFlags.DELETE_SYSTEM_APP,
-                                enable = isChecked,
-                            ),
-                        )
-                    },
-                )
+            } else {
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 8.dp),
+                    cornerRadius = CardDefaults.GroupCornerRadius,
+                    weight = CardDefaults.GroupWeight,
+                    colors = couiSheetCardColors(),
+                ) {
+                    CouiCheckboxWidget(
+                        title = stringResource(id = R.string.uninstall_keep_data),
+                        description = stringResource(id = R.string.uninstall_keep_data_desc),
+                        checked = deleteKeepData,
+                        onCheckedChange = { isChecked ->
+                            viewModel.dispatch(
+                                InstallerViewAction.ToggleUninstallFlag(
+                                    flag = UninstallFlags.DELETE_KEEP_DATA,
+                                    enable = isChecked,
+                                ),
+                            )
+                        },
+                    )
+                    CouiCheckboxWidget(
+                        title = stringResource(id = R.string.uninstall_all_users),
+                        description = stringResource(id = R.string.uninstall_all_users_desc),
+                        checked = deleteAllUsers,
+                        onCheckedChange = { isChecked ->
+                            viewModel.dispatch(
+                                InstallerViewAction.ToggleUninstallFlag(
+                                    flag = UninstallFlags.DELETE_ALL_USERS,
+                                    enable = isChecked,
+                                ),
+                            )
+                        },
+                    )
+                    CouiCheckboxWidget(
+                        title = stringResource(id = R.string.uninstall_delete_system_app),
+                        description = stringResource(id = R.string.uninstall_delete_system_app_desc),
+                        checked = deleteSystemApp,
+                        onCheckedChange = { isChecked ->
+                            viewModel.dispatch(
+                                InstallerViewAction.ToggleUninstallFlag(
+                                    flag = UninstallFlags.DELETE_SYSTEM_APP,
+                                    enable = isChecked,
+                                ),
+                            )
+                        },
+                    )
+                }
             }
         }
 
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(top = 18.dp, bottom = if (isGestureNavigation()) 20.dp else 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            TextButton(
-                text = stringResource(R.string.cancel),
-                modifier = Modifier.weight(1f),
-                onClick = onCancel,
+        if (isDialog) {
+            CouiInstallerButtonBar(
+                negativeText = stringResource(R.string.cancel),
+                onNegativeClick = onCancel,
+                positiveText = stringResource(if (isArchived) R.string.uninstall_archive else R.string.uninstall),
+                onPositiveClick = onUninstall,
+                positiveDanger = true,
             )
-            TextButton(
-                text = stringResource(if (isArchived) R.string.uninstall_archive else R.string.uninstall),
-                modifier = Modifier.weight(1f),
-                colors = ButtonDefaults.textButtonColors(
-                    color = COUITheme.colorScheme.errorContainer,
-                    textColor = COUITheme.colorScheme.error,
-                ),
-                onClick = onUninstall,
-            )
+        } else {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(top = 18.dp, bottom = if (isGestureNavigation()) 20.dp else 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TextButton(
+                    text = stringResource(R.string.cancel),
+                    modifier = Modifier.weight(1f),
+                    onClick = onCancel,
+                )
+                TextButton(
+                    text = stringResource(if (isArchived) R.string.uninstall_archive else R.string.uninstall),
+                    modifier = Modifier.weight(1f),
+                    colors = ButtonDefaults.textButtonColors(
+                        color = COUITheme.colorScheme.errorContainer,
+                        textColor = COUITheme.colorScheme.error,
+                    ),
+                    onClick = onUninstall,
+                )
+            }
         }
     }
 }
@@ -164,12 +187,15 @@ fun CouiUninstallPrepareContent(
 @Composable
 fun CouiUninstallingContent(
     viewModel: InstallerViewModel,
+    isDialog: Boolean = false,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val info = uiState.uiUninstallInfo ?: return
 
     Column(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(if (isDialog) Modifier.padding(horizontal = 16.dp, vertical = 16.dp) else Modifier),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
@@ -179,16 +205,23 @@ fun CouiUninstallingContent(
                 label = info.appLabel ?: "Unknown App",
                 packageName = info.packageName,
             ),
+            iconSize = if (isDialog) 56.dp else 68.dp,
         )
-        Spacer(modifier = Modifier.height(28.dp))
+        Spacer(modifier = Modifier.height(if (isDialog) 20.dp else 28.dp))
 
         Button(
             enabled = false,
             onClick = {},
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(top = 16.dp, bottom = if (isGestureNavigation()) 20.dp else 8.dp),
+            cornerRadius = if (isDialog) DialogButtonBarDefaults.ButtonHeight / 2 else ButtonDefaults.CornerRadius,
+            minHeight = if (isDialog) DialogButtonBarDefaults.ButtonHeight else ButtonDefaults.MinHeight,
+            modifier = if (isDialog) {
+                Modifier.fillMaxWidth()
+            } else {
+                Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(top = 16.dp, bottom = if (isGestureNavigation()) 20.dp else 8.dp)
+            },
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 InfiniteProgressIndicator()
@@ -203,9 +236,46 @@ fun CouiUninstallingContent(
 fun CouiUninstallSuccessContent(
     viewModel: InstallerViewModel,
     onClose: () -> Unit,
+    isDialog: Boolean = false,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val info = uiState.uiUninstallInfo ?: return
+
+    if (isDialog) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            CouiCompactIdentityRow(
+                icon = uiState.displayIcons[info.packageName],
+                title = info.appLabel ?: "Unknown App",
+                iconSize = 48.dp,
+                modifier = Modifier
+                    .padding(horizontal = 16.dp)
+                    .padding(top = 20.dp, bottom = 12.dp),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                ) {
+                    Icon(
+                        imageVector = COUIIcons.Basic.Check,
+                        contentDescription = null,
+                        tint = COUITheme.colorScheme.primary,
+                        modifier = Modifier.size(15.dp),
+                    )
+                    Text(
+                        text = stringResource(R.string.uninstall_success_message),
+                        style = COUITheme.textStyles.footnote1,
+                        fontWeight = FontWeight.SemiBold,
+                        color = COUITheme.colorScheme.primary,
+                    )
+                }
+            }
+            CouiInstallerButtonBar(
+                positiveText = stringResource(R.string.finish),
+                onPositiveClick = onClose,
+            )
+        }
+        return
+    }
 
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -261,10 +331,58 @@ fun CouiUninstallSuccessContent(
 fun CouiUninstallFailedContent(
     viewModel: InstallerViewModel,
     onClose: () -> Unit,
+    isDialog: Boolean = false,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val currentError = uiState.error
     val info = uiState.uiUninstallInfo ?: return
+
+    if (isDialog) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .padding(top = 20.dp, bottom = 8.dp),
+            ) {
+                CouiCompactIdentityRow(
+                    icon = uiState.displayIcons[info.packageName],
+                    title = info.appLabel ?: "Unknown App",
+                    iconSize = 44.dp,
+                ) {
+                    Text(
+                        text = info.packageName,
+                        style = COUITheme.textStyles.body2,
+                        color = COUITheme.colorScheme.onSurfaceVariantSummary,
+                    )
+                }
+                Spacer(modifier = Modifier.height(12.dp))
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f, fill = false),
+                    cornerRadius = CardDefaults.GroupCornerRadius,
+                    weight = CardDefaults.GroupWeight,
+                    colors = couiSheetCardColors(),
+                ) {
+                    CouiErrorTextBlock(
+                        error = currentError,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 200.dp)
+                            .padding(16.dp),
+                    )
+                }
+            }
+            CouiInstallerButtonBar(
+                positiveText = stringResource(R.string.close),
+                onPositiveClick = onClose,
+                positiveRecommended = false,
+            )
+        }
+        return
+    }
 
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -316,11 +434,12 @@ fun CouiUnarchivePrepareContent(
     installerLabel: CharSequence,
     onCancel: () -> Unit,
     onRestore: () -> Unit,
+    isDialog: Boolean = false,
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(
             text = stringResource(R.string.unarchive_title, appLabel),
@@ -328,34 +447,43 @@ fun CouiUnarchivePrepareContent(
             color = COUITheme.colorScheme.onSurface,
             fontWeight = FontWeight.SemiBold,
             textAlign = TextAlign.Center,
-            modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp),
+            modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
         )
         Text(
             text = stringResource(R.string.unarchive_message, installerLabel),
-            style = COUITheme.textStyles.body1,
+            style = COUITheme.textStyles.body2,
             color = COUITheme.colorScheme.onSurfaceVariantSummary,
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(horizontal = 24.dp),
         )
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(top = 18.dp, bottom = if (isGestureNavigation()) 20.dp else 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            TextButton(
-                onClick = onCancel,
-                text = stringResource(R.string.cancel),
-                modifier = Modifier.weight(1f),
+        if (isDialog) {
+            CouiInstallerButtonBar(
+                negativeText = stringResource(R.string.cancel),
+                onNegativeClick = onCancel,
+                positiveText = stringResource(R.string.unarchive_restore),
+                onPositiveClick = onRestore,
             )
-            TextButton(
-                onClick = onRestore,
-                text = stringResource(R.string.unarchive_restore),
-                colors = ButtonDefaults.textButtonColorsPrimary(),
-                modifier = Modifier.weight(1f),
-            )
+        } else {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(top = 18.dp, bottom = if (isGestureNavigation()) 20.dp else 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TextButton(
+                    onClick = onCancel,
+                    text = stringResource(R.string.cancel),
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(
+                    onClick = onRestore,
+                    text = stringResource(R.string.unarchive_restore),
+                    colors = ButtonDefaults.textButtonColorsPrimary(),
+                    modifier = Modifier.weight(1f),
+                )
+            }
         }
     }
 }
@@ -367,11 +495,12 @@ fun CouiUnarchiveErrorContent(
     installerLabel: CharSequence?,
     onClose: () -> Unit,
     onPrimaryAction: () -> Unit,
+    isDialog: Boolean = false,
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(
             text = couiUnarchiveErrorTitle(status, installerLabel),
@@ -379,35 +508,52 @@ fun CouiUnarchiveErrorContent(
             color = COUITheme.colorScheme.onSurface,
             fontWeight = FontWeight.SemiBold,
             textAlign = TextAlign.Center,
-            modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp),
+            modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
         )
         Text(
             text = couiUnarchiveErrorMessage(status, requiredBytes, installerLabel),
-            style = COUITheme.textStyles.body1,
+            style = COUITheme.textStyles.body2,
             color = COUITheme.colorScheme.onSurfaceVariantSummary,
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(horizontal = 24.dp),
         )
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(top = 18.dp, bottom = if (isGestureNavigation()) 20.dp else 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            TextButton(
-                onClick = onClose,
-                text = stringResource(R.string.close),
-                modifier = Modifier.weight(1f),
-            )
+        if (isDialog) {
             if (status.primaryAction != UnarchiveErrorAction.CLOSE) {
+                CouiInstallerButtonBar(
+                    negativeText = stringResource(R.string.close),
+                    onNegativeClick = onClose,
+                    positiveText = stringResource(status.actionLabelResId),
+                    onPositiveClick = onPrimaryAction,
+                )
+            } else {
+                CouiInstallerButtonBar(
+                    positiveText = stringResource(R.string.close),
+                    onPositiveClick = onClose,
+                    positiveRecommended = false,
+                )
+            }
+        } else {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(top = 18.dp, bottom = if (isGestureNavigation()) 20.dp else 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 TextButton(
-                    onClick = onPrimaryAction,
-                    text = stringResource(status.actionLabelResId),
-                    colors = ButtonDefaults.textButtonColorsPrimary(),
+                    onClick = onClose,
+                    text = stringResource(R.string.close),
                     modifier = Modifier.weight(1f),
                 )
+                if (status.primaryAction != UnarchiveErrorAction.CLOSE) {
+                    TextButton(
+                        onClick = onPrimaryAction,
+                        text = stringResource(status.actionLabelResId),
+                        colors = ButtonDefaults.textButtonColorsPrimary(),
+                        modifier = Modifier.weight(1f),
+                    )
+                }
             }
         }
     }

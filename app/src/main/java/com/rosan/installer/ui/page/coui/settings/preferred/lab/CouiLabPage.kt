@@ -27,7 +27,6 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -74,7 +73,6 @@ import io.github.suqi8.coui.kmp.basic.DropdownItem
 import io.github.suqi8.coui.kmp.basic.SmallTitle
 import io.github.suqi8.coui.kmp.basic.Text
 import io.github.suqi8.coui.kmp.basic.TextButton
-import io.github.suqi8.coui.kmp.blur.LocalBlurEnabled
 import io.github.suqi8.coui.kmp.preference.WindowSpinnerPreference
 import io.github.suqi8.coui.kmp.window.WindowBottomSheet
 import io.github.suqi8.coui.kmp.window.WindowDialog
@@ -341,28 +339,26 @@ fun CouiLabPage(useBlur: Boolean, viewModel: LabSettingsViewModel = koinViewMode
         }
     }
 
-    CompositionLocalProvider(LocalBlurEnabled provides false) {
-        WindowBottomSheet(
-            show = showSmartAuthorizerSheet.value,
-            title = stringResource(R.string.config_try_multiple_authorizers_on_install),
-            backgroundColor = couiSheetBackgroundColor(),
-            showDragHandle = true,
-            insideMargin = DpSize(16.dp, 0.dp),
-            onDismissRequest = { showSmartAuthorizerSheet.value = false },
-        ) {
-            CouiSmartAuthorizerBottomSheet(
-                candidates = uiState.smartAuthorizerCandidates,
-                rootMode = rootMode,
-                shizukuMode = shizukuMode,
-                shizukuAuthorized = shizukuAuthorized,
-                dhizukuAvailable = dhizukuAvailable,
-                dhizukuAuthorized = dhizukuAuthorized,
-                isSystemApp = isSystemApp,
-                onCandidatesChange = {
-                    viewModel.dispatch(LabSettingsAction.LabChangeSmartAuthorizerCandidates(it))
-                },
-            )
-        }
+    WindowBottomSheet(
+        show = showSmartAuthorizerSheet.value,
+        title = stringResource(R.string.config_try_multiple_authorizers_on_install),
+        backgroundColor = couiSheetBackgroundColor(),
+        showDragHandle = true,
+        insideMargin = DpSize(16.dp, 0.dp),
+        onDismissRequest = { showSmartAuthorizerSheet.value = false },
+    ) {
+        CouiSmartAuthorizerBottomSheet(
+            candidates = uiState.smartAuthorizerCandidates,
+            rootMode = rootMode,
+            shizukuMode = shizukuMode,
+            shizukuAuthorized = shizukuAuthorized,
+            dhizukuAvailable = dhizukuAvailable,
+            dhizukuAuthorized = dhizukuAuthorized,
+            isSystemApp = isSystemApp,
+            onCandidatesChange = {
+                viewModel.dispatch(LabSettingsAction.LabChangeSmartAuthorizerCandidates(it))
+            },
+        )
     }
 }
 
