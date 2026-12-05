@@ -4,7 +4,6 @@ package com.rosan.installer.ui.page.coui.installer.components
 
 import android.content.ClipData
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -17,7 +16,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
@@ -28,14 +26,12 @@ import com.rosan.installer.R
 import com.rosan.installer.ui.page.miuix.installer.components.AppInfoState
 import com.rosan.installer.util.toast
 import io.github.suqi8.coui.kmp.basic.Text
-import io.github.suqi8.coui.kmp.squircle.SquircleShape
-import io.github.suqi8.coui.kmp.squircle.isSquircleEnabled
 import io.github.suqi8.coui.kmp.theme.COUITheme
 import kotlinx.coroutines.launch
 
 /**
- * ColorOS 17 styled centered application summary block using continuous-curvature [SquircleShape]
- * for the app icon, with long-press-to-copy for app name and package name.
+ * ColorOS 17 styled centered application summary block showing the app icon as the launcher draws
+ * it, with long-press-to-copy for app name and package name.
  */
 @Composable
 fun CouiAppInfoSlot(
@@ -46,10 +42,6 @@ fun CouiAppInfoSlot(
     val context = LocalContext.current
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
-    val iconShape = SquircleShape(
-        cornerRadius = 18.dp,
-        squircleEnabled = isSquircleEnabled(),
-    )
 
     Column(
         modifier = modifier,
@@ -59,8 +51,6 @@ fun CouiAppInfoSlot(
         Box(
             modifier = Modifier
                 .size(68.dp)
-                .clip(iconShape)
-                .background(COUITheme.colorScheme.secondaryContainer.copy(alpha = 0.45f))
                 .then(
                     if (onIconClick != null) Modifier.clickable { onIconClick() } else Modifier,
                 ),
