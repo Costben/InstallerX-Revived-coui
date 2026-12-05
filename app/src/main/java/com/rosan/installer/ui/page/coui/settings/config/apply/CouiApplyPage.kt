@@ -76,6 +76,7 @@ import io.github.suqi8.coui.kmp.basic.CardDefaults
 import io.github.suqi8.coui.kmp.basic.DropdownImpl
 import io.github.suqi8.coui.kmp.basic.DropdownItem
 import io.github.suqi8.coui.kmp.basic.FloatingActionButton
+import io.github.suqi8.coui.kmp.basic.HorizontalDivider
 import io.github.suqi8.coui.kmp.basic.Icon
 import io.github.suqi8.coui.kmp.basic.InfiniteProgressIndicator
 import io.github.suqi8.coui.kmp.basic.InputField
@@ -348,6 +349,7 @@ fun CouiApplyPage(id: Long, useBlur: Boolean, viewModel: ApplyViewModel = koinVi
                                     icon = iconBitmap,
                                     isApplied = isApplied,
                                     shape = shape,
+                                    showDivider = index < apps.lastIndex,
                                     onToggle = { isChecked ->
                                         viewModel.dispatch(ApplyViewAction.ApplyPackageName(app.packageName, isChecked))
                                     },
@@ -373,6 +375,7 @@ private fun CouiApplyAppItemWidget(
     icon: ImageBitmap?,
     isApplied: Boolean,
     shape: Shape,
+    showDivider: Boolean = false,
     onToggle: (Boolean) -> Unit,
     onClick: () -> Unit,
     showPackageName: Boolean,
@@ -436,6 +439,13 @@ private fun CouiApplyAppItemWidget(
                 modifier = Modifier.align(Alignment.CenterVertically),
                 checked = isApplied,
                 onCheckedChange = onToggle,
+            )
+        }
+        if (showDivider) {
+            HorizontalDivider(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(start = 72.dp, end = 16.dp),
             )
         }
     }

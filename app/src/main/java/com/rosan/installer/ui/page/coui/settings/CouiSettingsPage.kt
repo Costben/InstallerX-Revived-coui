@@ -26,10 +26,12 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
@@ -48,7 +50,6 @@ import io.github.suqi8.coui.kmp.basic.BottomFloatingNavigationBarDefaults
 import io.github.suqi8.coui.kmp.basic.BottomFloatingNavigationBarItem
 import io.github.suqi8.coui.kmp.basic.FloatingActionButton
 import io.github.suqi8.coui.kmp.basic.Icon
-import io.github.suqi8.coui.kmp.basic.NavigationItem
 import io.github.suqi8.coui.kmp.basic.NavigationRail
 import io.github.suqi8.coui.kmp.basic.NavigationRailDisplayMode
 import io.github.suqi8.coui.kmp.basic.NavigationRailItem
@@ -63,6 +64,13 @@ import io.github.suqi8.coui.kmp.icon.COUIIcons
 import io.github.suqi8.coui.kmp.icon.extended.Add
 import io.github.suqi8.coui.kmp.theme.COUITheme
 
+@Immutable
+data class CouiNavigationItem(
+    val label: String,
+    val icon: ImageVector,
+    val selectedIcon: ImageVector,
+)
+
 /**
  * The compact bottom bar: four tabs in the capsule, with the "add profile" action melting out of the
  * capsule's end on the profiles tab.
@@ -75,7 +83,7 @@ import io.github.suqi8.coui.kmp.theme.COUITheme
 @Composable
 private fun CouiFloatingBottomBar(
     mainPagerState: MainPagerState,
-    navigationItems: List<NavigationItem>,
+    navigationItems: List<CouiNavigationItem>,
 ) {
     val navigator = LocalNavigator.current
     val showAddAction = mainPagerState.selectedPage == 1
@@ -114,6 +122,7 @@ private fun CouiFloatingBottomBar(
                     selected = mainPagerState.selectedPage == index,
                     onClick = { mainPagerState.animateToPage(index) },
                     icon = item.icon,
+                    selectedIcon = item.selectedIcon,
                     label = item.label,
                 )
             }
@@ -125,7 +134,7 @@ private fun CouiFloatingBottomBar(
 fun CouiSettingsCompactLayout(
     configCount: Int,
     mainPagerState: MainPagerState,
-    navigationItems: List<NavigationItem>,
+    navigationItems: List<CouiNavigationItem>,
     snackbarHostState: SnackbarHostState,
     useBlur: Boolean,
 ) {
@@ -170,7 +179,7 @@ fun CouiSettingsCompactLayout(
 fun CouiSettingsWideScreenLayout(
     configCount: Int,
     mainPagerState: MainPagerState,
-    navigationItems: List<NavigationItem>,
+    navigationItems: List<CouiNavigationItem>,
     snackbarHostState: SnackbarHostState,
     useBlur: Boolean,
 ) {
@@ -193,10 +202,11 @@ fun CouiSettingsWideScreenLayout(
             mode = if (expandRail) NavigationRailDisplayMode.IconAndText else NavigationRailDisplayMode.IconWithSelectedLabel,
         ) {
             navigationItems.forEachIndexed { index, item ->
+                val selected = mainPagerState.selectedPage == index
                 NavigationRailItem(
-                    selected = mainPagerState.selectedPage == index,
+                    selected = selected,
                     onClick = { mainPagerState.animateToPage(index) },
-                    icon = item.icon,
+                    icon = if (selected) item.selectedIcon else item.icon,
                     label = item.label,
                 )
             }
@@ -262,7 +272,7 @@ private fun couiShouldExpandNavigationRail(): Boolean {
 private fun CouiSettingsPagerContent(
     configCount: Int,
     mainPagerState: MainPagerState,
-    navigationItems: List<NavigationItem>,
+    navigationItems: List<CouiNavigationItem>,
     snackbarHostState: SnackbarHostState,
     outerPadding: PaddingValues,
     useBlur: Boolean,

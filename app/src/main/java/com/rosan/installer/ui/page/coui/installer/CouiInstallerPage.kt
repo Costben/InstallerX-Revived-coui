@@ -796,6 +796,7 @@ fun CouiInstallerPage(
                 if (isDialog) {
                     val showDialogTopHeader = when (stage) {
                         is InstallerStage.InstallPrepare -> showSettings || showPermissions
+
                         is InstallerStage.Installing,
                         is InstallerStage.InstallSuccess,
                         is InstallerStage.UninstallReady,
@@ -803,7 +804,9 @@ fun CouiInstallerPage(
                         is InstallerStage.UninstallSuccess,
                         is InstallerStage.UninstallFailed,
                         -> false
+
                         is InstallerStage.InstallFailed -> error is ModuleInstallException
+
                         else -> true
                     }
 

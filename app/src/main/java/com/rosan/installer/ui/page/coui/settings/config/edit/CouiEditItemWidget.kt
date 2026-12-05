@@ -28,6 +28,7 @@ import com.rosan.installer.domain.settings.model.config.InstallerMode
 import com.rosan.installer.domain.settings.model.config.PackageSource
 import com.rosan.installer.domain.settings.model.config.ToastMode
 import com.rosan.installer.ui.icons.AppIcons
+import com.rosan.installer.ui.page.coui.widgets.CouiCardDivider
 import com.rosan.installer.ui.page.coui.widgets.CouiHintTextField
 import com.rosan.installer.ui.page.coui.widgets.CouiSwitchWidget
 import com.rosan.installer.ui.page.main.settings.config.edit.EditViewAction
@@ -144,6 +145,7 @@ fun CouiDataAuthorizerWidget(state: EditViewState, dispatch: (EditViewAction) ->
 @Composable
 fun CouiDataCustomizeAuthorizerWidget(state: EditViewState, dispatch: (EditViewAction) -> Unit) {
     if (!state.data.authorizerCustomize) return
+    CouiCardDivider()
     TextField(
         modifier = Modifier
             .fillMaxWidth()
@@ -356,17 +358,20 @@ fun CouiDataPackageSourceWidget(state: EditViewState, dispatch: (EditViewAction)
                 data.keys.toList().indexOf(currentSource).coerceAtLeast(0)
             }
 
-            WindowSpinnerPreference(
-                title = stringResource(R.string.config_package_source),
-                items = spinnerEntries,
-                enabled = enabled,
-                selectedIndex = selectedIndex,
-                onSelectedIndexChange = { newIndex ->
-                    data.keys.elementAtOrNull(newIndex)?.let { source ->
-                        dispatch(EditViewAction.ChangeDataPackageSource(source))
-                    }
-                },
-            )
+            Column {
+                CouiCardDivider()
+                WindowSpinnerPreference(
+                    title = stringResource(R.string.config_package_source),
+                    items = spinnerEntries,
+                    enabled = enabled,
+                    selectedIndex = selectedIndex,
+                    onSelectedIndexChange = { newIndex ->
+                        data.keys.elementAtOrNull(newIndex)?.let { source ->
+                            dispatch(EditViewAction.ChangeDataPackageSource(source))
+                        }
+                    },
+                )
+            }
         }
     }
 }
@@ -599,16 +604,19 @@ fun CouiDataUserWidget(state: EditViewState, dispatch: (EditViewAction) -> Unit)
                 availableUsers.keys.toList().indexOf(targetUserId).coerceAtLeast(0)
             }
 
-            WindowSpinnerPreference(
-                title = stringResource(R.string.config_target_user),
-                items = spinnerEntries,
-                selectedIndex = selectedIndex,
-                onSelectedIndexChange = { newIndex ->
-                    availableUsers.keys.elementAtOrNull(newIndex)?.let { userId ->
-                        dispatch(EditViewAction.ChangeDataTargetUserId(userId))
-                    }
-                },
-            )
+            Column {
+                CouiCardDivider()
+                WindowSpinnerPreference(
+                    title = stringResource(R.string.config_target_user),
+                    items = spinnerEntries,
+                    selectedIndex = selectedIndex,
+                    onSelectedIndexChange = { newIndex ->
+                        availableUsers.keys.elementAtOrNull(newIndex)?.let { userId ->
+                            dispatch(EditViewAction.ChangeDataTargetUserId(userId))
+                        }
+                    },
+                )
+            }
         }
     }
 }
@@ -641,6 +649,7 @@ fun CouiDataManualDexoptWidget(state: EditViewState, dispatch: (EditViewAction) 
             DexoptMode.Everything to stringResource(R.string.config_dexopt_mode_everything),
         )
         Column {
+            CouiCardDivider()
             CouiSwitchWidget(
                 title = stringResource(id = R.string.config_force_dexopt),
                 description = stringResource(id = R.string.config_force_dexopt_desc),
@@ -655,6 +664,7 @@ fun CouiDataManualDexoptWidget(state: EditViewState, dispatch: (EditViewAction) 
                 data.keys.toList().indexOf(currentMode).coerceAtLeast(0)
             }
 
+            CouiCardDivider()
             WindowSpinnerPreference(
                 title = stringResource(R.string.config_dexopt_mode),
                 items = spinnerEntries,
@@ -683,12 +693,15 @@ fun CouiDataAutoDeleteWidget(state: EditViewState, dispatch: (EditViewAction) ->
         enter = expandVertically() + fadeIn(),
         exit = shrinkVertically() + fadeOut(),
     ) {
-        CouiSwitchWidget(
-            title = stringResource(id = R.string.config_auto_delete_zip),
-            description = stringResource(id = R.string.config_auto_delete_zip_desc),
-            checked = state.data.autoDeleteZip,
-            onCheckedChange = { dispatch(EditViewAction.ChangeDataZipAutoDelete(it)) },
-        )
+        Column {
+            CouiCardDivider()
+            CouiSwitchWidget(
+                title = stringResource(id = R.string.config_auto_delete_zip),
+                description = stringResource(id = R.string.config_auto_delete_zip_desc),
+                checked = state.data.autoDeleteZip,
+                onCheckedChange = { dispatch(EditViewAction.ChangeDataZipAutoDelete(it)) },
+            )
+        }
     }
 }
 

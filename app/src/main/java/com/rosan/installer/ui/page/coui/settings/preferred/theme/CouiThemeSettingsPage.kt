@@ -52,6 +52,7 @@ import com.rosan.installer.domain.settings.model.preferences.theme.ThemeMode
 import com.rosan.installer.domain.settings.model.preferences.theme.UiStyle
 import com.rosan.installer.ui.navigation.LocalNavigator
 import com.rosan.installer.ui.page.coui.widgets.CouiBackButton
+import com.rosan.installer.ui.page.coui.widgets.CouiCardDivider
 import com.rosan.installer.ui.page.coui.widgets.CouiScaffold
 import com.rosan.installer.ui.page.coui.widgets.CouiSmallTopAppBar
 import com.rosan.installer.ui.page.coui.widgets.CouiSwitchWidget
@@ -62,6 +63,7 @@ import com.rosan.installer.ui.theme.material.PresetColors
 import io.github.suqi8.coui.kmp.basic.COUIScrollBehavior
 import io.github.suqi8.coui.kmp.basic.Card
 import io.github.suqi8.coui.kmp.basic.CardDefaults
+import io.github.suqi8.coui.kmp.basic.CardListPosition
 import io.github.suqi8.coui.kmp.basic.DropdownItem
 import io.github.suqi8.coui.kmp.basic.SmallTitle
 import io.github.suqi8.coui.kmp.preference.WindowSpinnerPreference
@@ -117,6 +119,7 @@ fun CouiThemeSettingsPage(
                 ) {
                     CouiThemeEngineWidget(
                         currentUiStyle = uiState.uiStyle,
+                        cardListPosition = CardListPosition.Full,
                         onThemeChange = { style ->
                             viewModel.dispatch(ThemeSettingsAction.SetUiStyle(style))
                         },
@@ -138,6 +141,7 @@ fun CouiThemeSettingsPage(
                             viewModel.dispatch(ThemeSettingsAction.SetThemeMode(newMode))
                         },
                     )
+                    CouiCardDivider()
                     CouiSwitchWidget(
                         title = stringResource(R.string.theme_settings_use_amoled),
                         description = stringResource(R.string.theme_settings_use_amoled_desc),
@@ -145,6 +149,7 @@ fun CouiThemeSettingsPage(
                         onCheckedChange = { viewModel.dispatch(ThemeSettingsAction.SetUseAmoled(it)) },
                     )
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        CouiCardDivider()
                         CouiSwitchWidget(
                             title = stringResource(R.string.theme_settings_use_blur),
                             description = stringResource(R.string.theme_settings_use_blur_desc),
@@ -152,6 +157,7 @@ fun CouiThemeSettingsPage(
                             onCheckedChange = { viewModel.dispatch(ThemeSettingsAction.SetUseBlur(it)) },
                         )
                     }
+                    CouiCardDivider()
                     CouiSwitchWidget(
                         title = stringResource(R.string.theme_settings_coui_custom_colors),
                         description = stringResource(R.string.theme_settings_coui_custom_colors_desc),
@@ -160,6 +166,7 @@ fun CouiThemeSettingsPage(
                             viewModel.dispatch(ThemeSettingsAction.SetUseCouiMonet(it))
                         },
                     )
+                    CouiCardDivider()
                     CouiSwitchWidget(
                         title = stringResource(R.string.theme_settings_coui_dialog),
                         description = stringResource(R.string.theme_settings_coui_dialog_desc),
@@ -173,55 +180,68 @@ fun CouiThemeSettingsPage(
                         enter = fadeIn() + expandVertically(),
                         exit = fadeOut() + shrinkVertically(),
                     ) {
-                        CouiSwitchWidget(
-                            title = stringResource(R.string.theme_settings_dynamic_color),
-                            description = stringResource(R.string.theme_settings_dynamic_color_desc),
-                            checked = uiState.useDynamicColor,
-                            onCheckedChange = {
-                                viewModel.dispatch(ThemeSettingsAction.SetUseDynamicColor(it))
-                            },
-                        )
+                        Column {
+                            CouiCardDivider()
+                            CouiSwitchWidget(
+                                title = stringResource(R.string.theme_settings_dynamic_color),
+                                description = stringResource(R.string.theme_settings_dynamic_color_desc),
+                                checked = uiState.useDynamicColor,
+                                onCheckedChange = {
+                                    viewModel.dispatch(ThemeSettingsAction.SetUseDynamicColor(it))
+                                },
+                            )
+                        }
                     }
                     AnimatedVisibility(
                         visible = uiState.useCouiMonet,
                         enter = fadeIn() + expandVertically(),
                         exit = fadeOut() + shrinkVertically(),
                     ) {
-                        CouiPaletteStyleWidget(
-                            currentPaletteStyle = uiState.paletteStyle,
-                            onPaletteStyleChange = { newStyle ->
-                                viewModel.dispatch(ThemeSettingsAction.SetPaletteStyle(newStyle))
-                            },
-                        )
+                        Column {
+                            CouiCardDivider()
+                            CouiPaletteStyleWidget(
+                                currentPaletteStyle = uiState.paletteStyle,
+                                onPaletteStyleChange = { newStyle ->
+                                    viewModel.dispatch(ThemeSettingsAction.SetPaletteStyle(newStyle))
+                                },
+                            )
+                        }
                     }
                     AnimatedVisibility(
                         visible = uiState.useCouiMonet,
                         enter = fadeIn() + expandVertically(),
                         exit = fadeOut() + shrinkVertically(),
                     ) {
-                        CouiColorSpecWidget(
-                            currentColorSpec = uiState.colorSpec,
-                            currentPaletteStyle = uiState.paletteStyle,
-                            onColorSpecChange = { newSpec ->
-                                viewModel.dispatch(ThemeSettingsAction.SetColorSpec(newSpec))
-                            },
-                        )
+                        Column {
+                            CouiCardDivider()
+                            CouiColorSpecWidget(
+                                currentColorSpec = uiState.colorSpec,
+                                currentPaletteStyle = uiState.paletteStyle,
+                                onColorSpecChange = { newSpec ->
+                                    viewModel.dispatch(ThemeSettingsAction.SetColorSpec(newSpec))
+                                },
+                            )
+                        }
                     }
                     AnimatedVisibility(
                         visible = uiState.useCouiMonet,
                         enter = fadeIn() + expandVertically(),
                         exit = fadeOut() + shrinkVertically(),
                     ) {
-                        CouiSwitchWidget(
-                            title = stringResource(R.string.theme_settings_dynamic_color_follow_icon),
-                            description = stringResource(R.string.theme_settings_dynamic_color_follow_icon_desc),
-                            checked = uiState.useDynColorFollowPkgIcon,
-                            onCheckedChange = {
-                                viewModel.dispatch(ThemeSettingsAction.SetDynColorFollowPkgIcon(it))
-                            },
-                        )
+                        Column {
+                            CouiCardDivider()
+                            CouiSwitchWidget(
+                                title = stringResource(R.string.theme_settings_dynamic_color_follow_icon),
+                                description = stringResource(R.string.theme_settings_dynamic_color_follow_icon_desc),
+                                checked = uiState.useDynColorFollowPkgIcon,
+                                onCheckedChange = {
+                                    viewModel.dispatch(ThemeSettingsAction.SetDynColorFollowPkgIcon(it))
+                                },
+                            )
+                        }
                     }
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && uiState.showLiveActivity) {
+                        CouiCardDivider()
                         CouiSwitchWidget(
                             title = stringResource(R.string.theme_settings_live_activity_dynamic_color_follow_icon),
                             description = stringResource(R.string.theme_settings_live_activity_dynamic_color_follow_icon_desc),
@@ -331,12 +351,15 @@ fun CouiThemeSettingsPage(
                             enter = fadeIn() + expandVertically(),
                             exit = fadeOut() + shrinkVertically(),
                         ) {
-                            CouiPredictiveBackExitDirectionWidget(
-                                currentDirection = uiState.predictiveBackExitDirection,
-                                onDirectionChange = {
-                                    viewModel.dispatch(ThemeSettingsAction.SetPredictiveBackExitDirection(it))
-                                },
-                            )
+                            Column {
+                                CouiCardDivider()
+                                CouiPredictiveBackExitDirectionWidget(
+                                    currentDirection = uiState.predictiveBackExitDirection,
+                                    onDirectionChange = {
+                                        viewModel.dispatch(ThemeSettingsAction.SetPredictiveBackExitDirection(it))
+                                    },
+                                )
+                            }
                         }
                     }
                 }
@@ -355,6 +378,7 @@ fun CouiThemeSettingsPage(
                         title = stringResource(R.string.theme_settings_prefer_system_icon),
                         description = stringResource(R.string.theme_settings_prefer_system_icon_desc),
                         checked = uiState.preferSystemIcon,
+                        cardListPosition = CardListPosition.Full,
                         onCheckedChange = {
                             viewModel.dispatch(ThemeSettingsAction.ChangePreferSystemIcon(it))
                         },
@@ -441,6 +465,7 @@ private fun CouiPredictiveBackExitDirectionWidget(
 private fun CouiThemeEngineWidget(
     modifier: Modifier = Modifier,
     currentUiStyle: UiStyle,
+    cardListPosition: CardListPosition = CardListPosition.None,
     onThemeChange: (UiStyle) -> Unit,
 ) {
     val context = LocalContext.current
@@ -467,6 +492,7 @@ private fun CouiThemeEngineWidget(
         title = stringResource(id = R.string.theme_settings_ui_engine),
         items = spinnerEntries,
         selectedIndex = selectedIndex,
+        cardListPosition = cardListPosition,
         onSelectedIndexChange = { newIndex ->
             val newStyle = themeOptions.getOrNull(newIndex)?.first ?: UiStyle.COUI
             if (currentUiStyle != newStyle) {

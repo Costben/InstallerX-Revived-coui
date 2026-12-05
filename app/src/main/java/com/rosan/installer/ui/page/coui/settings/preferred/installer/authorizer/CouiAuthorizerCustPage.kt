@@ -38,6 +38,7 @@ import com.rosan.installer.ui.page.main.settings.preferred.installer.authorizer.
 import io.github.suqi8.coui.kmp.basic.COUIScrollBehavior
 import io.github.suqi8.coui.kmp.basic.Card
 import io.github.suqi8.coui.kmp.basic.CardDefaults
+import io.github.suqi8.coui.kmp.basic.CardListPosition
 import io.github.suqi8.coui.kmp.basic.SmallTitle
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
@@ -103,6 +104,7 @@ fun CouiAuthorizerCustPage(
                             title = stringResource(R.string.config_always_use_root_in_system),
                             description = stringResource(R.string.config_always_use_root_in_system_desc),
                             checked = uiState.alwaysUseRootInSystem,
+                            cardListPosition = CardListPosition.Full,
                             onCheckedChange = {
                                 viewModel.dispatch(AuthorizerCustAction.ChangeAlwaysUseRootInSystem(it))
                             },
@@ -113,6 +115,7 @@ fun CouiAuthorizerCustPage(
                             title = stringResource(R.string.lab_install_without_user_action),
                             description = stringResource(R.string.lab_install_without_user_action_desc),
                             checked = uiState.allowInstallWithoutUserAction,
+                            cardListPosition = CardListPosition.Full,
                             onCheckedChange = {
                                 viewModel.dispatch(AuthorizerCustAction.ChangeAllowInstallWithoutUserAction(it))
                             },

@@ -53,6 +53,7 @@ import io.github.suqi8.coui.kmp.basic.BasicComponentColors
 import io.github.suqi8.coui.kmp.basic.COUIScrollBehavior
 import io.github.suqi8.coui.kmp.basic.Card
 import io.github.suqi8.coui.kmp.basic.CardDefaults
+import io.github.suqi8.coui.kmp.basic.CardListPosition
 import io.github.suqi8.coui.kmp.basic.SmallTitle
 import io.github.suqi8.coui.kmp.theme.COUITheme
 import org.koin.androidx.compose.koinViewModel
@@ -158,10 +159,12 @@ fun CouiDefaultInstallerPage(useBlur: Boolean, viewModel: HomePageViewModel = ko
                     CouiDefaultInstallerItem(
                         lock = true,
                         enabled = defaultInstallerActionsEnabled,
+                        cardListPosition = CardListPosition.Head,
                     ) { dispatchSetDefaultInstaller(true) }
                     CouiDefaultInstallerItem(
                         lock = false,
                         enabled = defaultInstallerActionsEnabled,
+                        cardListPosition = CardListPosition.Tail,
                     ) { dispatchSetDefaultInstaller(false) }
                 }
             }
@@ -180,6 +183,7 @@ fun CouiDefaultInstallerPage(useBlur: Boolean, viewModel: HomePageViewModel = ko
                             title = stringResource(R.string.setting_lsposed_module_title),
                             description = stringResource(R.string.setting_lsposed_module_desc),
                             checked = uiState.userSetLSPosedActive,
+                            cardListPosition = CardListPosition.Full,
                             onCheckedChange = { viewModel.dispatch(HomePageViewAction.ChangeUserSetLSPosedActive(it)) },
                         )
                     }
@@ -200,6 +204,7 @@ fun CouiDefaultInstallerPage(useBlur: Boolean, viewModel: HomePageViewModel = ko
                                 color = COUITheme.colorScheme.primary,
                                 disabledColor = COUITheme.colorScheme.disabledOnSecondaryVariant,
                             ),
+                            cardListPosition = CardListPosition.Full,
                             onClick = { uriHandler.openUri("https://github.com/Chimioo/InxLocker") },
                         )
                     }
@@ -236,7 +241,12 @@ fun CouiDefaultInstallerPage(useBlur: Boolean, viewModel: HomePageViewModel = ko
 }
 
 @Composable
-private fun CouiDefaultInstallerItem(lock: Boolean, enabled: Boolean, onClick: () -> Unit) {
+private fun CouiDefaultInstallerItem(
+    lock: Boolean,
+    enabled: Boolean,
+    cardListPosition: CardListPosition = CardListPosition.None,
+    onClick: () -> Unit,
+) {
     BasicComponent(
         title = stringResource(
             if (lock) R.string.lock_default_installer else R.string.unlock_default_installer,
@@ -245,6 +255,7 @@ private fun CouiDefaultInstallerItem(lock: Boolean, enabled: Boolean, onClick: (
             if (lock) R.string.lock_default_installer_desc else R.string.unlock_default_installer_desc,
         ),
         enabled = enabled,
+        cardListPosition = cardListPosition,
         onClick = onClick,
     )
 }

@@ -51,6 +51,7 @@ import com.rosan.installer.domain.settings.model.preferences.RootMode
 import com.rosan.installer.domain.settings.model.preferences.SmartAuthorizerCandidate
 import com.rosan.installer.ui.navigation.LocalNavigator
 import com.rosan.installer.ui.page.coui.widgets.CouiBackButton
+import com.rosan.installer.ui.page.coui.widgets.CouiCardDivider
 import com.rosan.installer.ui.page.coui.widgets.CouiDraggableList
 import com.rosan.installer.ui.page.coui.widgets.CouiInstallerTipCard
 import com.rosan.installer.ui.page.coui.widgets.CouiRootImplementationDialog
@@ -67,6 +68,7 @@ import io.github.suqi8.coui.kmp.basic.ButtonDefaults
 import io.github.suqi8.coui.kmp.basic.COUIScrollBehavior
 import io.github.suqi8.coui.kmp.basic.Card
 import io.github.suqi8.coui.kmp.basic.CardDefaults
+import io.github.suqi8.coui.kmp.basic.CardListPosition
 import io.github.suqi8.coui.kmp.basic.Checkbox
 import io.github.suqi8.coui.kmp.basic.CheckboxDefaults
 import io.github.suqi8.coui.kmp.basic.DropdownItem
@@ -191,17 +193,20 @@ fun CouiLabPage(useBlur: Boolean, viewModel: LabSettingsViewModel = koinViewMode
                         enter = expandVertically() + fadeIn(),
                         exit = shrinkVertically() + fadeOut(),
                     ) {
-                        BasicComponent(
-                            title = stringResource(R.string.config_smart_authorizer_fallback_list),
-                            summary = stringResource(
-                                R.string.config_smart_authorizer_fallback_list_desc,
-                                smartAuthorizerSummary,
-                            ),
-                            onClick = {
-                                capabilityProvider.refreshPrivilegeStatus()
-                                showSmartAuthorizerSheet.value = true
-                            },
-                        )
+                        Column {
+                            CouiCardDivider()
+                            BasicComponent(
+                                title = stringResource(R.string.config_smart_authorizer_fallback_list),
+                                summary = stringResource(
+                                    R.string.config_smart_authorizer_fallback_list_desc,
+                                    smartAuthorizerSummary,
+                                ),
+                                onClick = {
+                                    capabilityProvider.refreshPrivilegeStatus()
+                                    showSmartAuthorizerSheet.value = true
+                                },
+                            )
+                        }
                     }
                 }
             }
@@ -247,6 +252,7 @@ fun CouiLabPage(useBlur: Boolean, viewModel: LabSettingsViewModel = koinViewMode
                         }
 
                         Column {
+                            CouiCardDivider()
                             WindowSpinnerPreference(
                                 title = stringResource(R.string.lab_module_select_root_impl),
                                 items = spinnerEntries,
@@ -257,6 +263,7 @@ fun CouiLabPage(useBlur: Boolean, viewModel: LabSettingsViewModel = koinViewMode
                                     }
                                 },
                             )
+                            CouiCardDivider()
                             CouiSwitchWidget(
                                 title = stringResource(R.string.lab_module_flashing_show_art),
                                 description = stringResource(R.string.lab_module_flashing_show_art_desc),
@@ -290,6 +297,7 @@ fun CouiLabPage(useBlur: Boolean, viewModel: LabSettingsViewModel = koinViewMode
                             }
                         },
                     )
+                    CouiCardDivider()
                     CouiSwitchWidget(
                         title = stringResource(R.string.lab_enable_abi_override),
                         description = stringResource(R.string.lab_enable_abi_override_desc),
@@ -303,14 +311,17 @@ fun CouiLabPage(useBlur: Boolean, viewModel: LabSettingsViewModel = koinViewMode
                         enter = expandVertically() + fadeIn(),
                         exit = shrinkVertically() + fadeOut(),
                     ) {
-                        CouiSwitchWidget(
-                            title = stringResource(R.string.lab_try_different_architecture),
-                            description = stringResource(R.string.lab_try_different_architecture_desc),
-                            checked = uiState.labTryDifferentArchitecture,
-                            onCheckedChange = {
-                                viewModel.dispatch(LabSettingsAction.LabChangeTryDifferentArchitecture(it))
-                            },
-                        )
+                        Column {
+                            CouiCardDivider()
+                            CouiSwitchWidget(
+                                title = stringResource(R.string.lab_try_different_architecture),
+                                description = stringResource(R.string.lab_try_different_architecture_desc),
+                                checked = uiState.labTryDifferentArchitecture,
+                                onCheckedChange = {
+                                    viewModel.dispatch(LabSettingsAction.LabChangeTryDifferentArchitecture(it))
+                                },
+                            )
+                        }
                     }
                 }
             }
@@ -328,6 +339,7 @@ fun CouiLabPage(useBlur: Boolean, viewModel: LabSettingsViewModel = koinViewMode
                             title = stringResource(R.string.lab_respect_platform_install_policy),
                             description = stringResource(R.string.lab_respect_platform_install_policy_desc),
                             checked = uiState.labRespectPlatformInstallPolicy,
+                            cardListPosition = CardListPosition.Full,
                             onCheckedChange = {
                                 viewModel.dispatch(LabSettingsAction.LabChangeRespectPlatformInstallPolicy(it))
                             },

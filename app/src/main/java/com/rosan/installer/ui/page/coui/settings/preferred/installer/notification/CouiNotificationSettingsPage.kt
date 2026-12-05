@@ -8,6 +8,7 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -36,6 +37,7 @@ import com.rosan.installer.R
 import com.rosan.installer.domain.device.provider.DeviceCapabilityProvider
 import com.rosan.installer.ui.navigation.LocalNavigator
 import com.rosan.installer.ui.page.coui.widgets.CouiBackButton
+import com.rosan.installer.ui.page.coui.widgets.CouiCardDivider
 import com.rosan.installer.ui.page.coui.widgets.CouiIntNumberPickerWidget
 import com.rosan.installer.ui.page.coui.widgets.CouiScaffold
 import com.rosan.installer.ui.page.coui.widgets.CouiSmallTopAppBar
@@ -46,6 +48,7 @@ import com.rosan.installer.ui.page.main.settings.preferred.installer.notificatio
 import io.github.suqi8.coui.kmp.basic.COUIScrollBehavior
 import io.github.suqi8.coui.kmp.basic.Card
 import io.github.suqi8.coui.kmp.basic.CardDefaults
+import io.github.suqi8.coui.kmp.basic.CardListPosition
 import io.github.suqi8.coui.kmp.basic.DropdownItem
 import io.github.suqi8.coui.kmp.basic.SmallTitle
 import io.github.suqi8.coui.kmp.preference.WindowSpinnerPreference
@@ -151,28 +154,34 @@ fun CouiNotificationSettingsPage(
                         enter = fadeIn() + expandVertically(),
                         exit = fadeOut() + shrinkVertically(),
                     ) {
-                        CouiSwitchWidget(
-                            title = stringResource(id = R.string.lab_mi_island_bypass_restriction),
-                            description = stringResource(id = R.string.lab_mi_island_bypass_restriction_desc),
-                            checked = uiState.miIslandBypassRestriction,
-                            onCheckedChange = {
-                                viewModel.dispatch(NotificationSettingsAction.ChangeMiIslandBypassRestriction(it))
-                            },
-                        )
+                        Column {
+                            CouiCardDivider()
+                            CouiSwitchWidget(
+                                title = stringResource(id = R.string.lab_mi_island_bypass_restriction),
+                                description = stringResource(id = R.string.lab_mi_island_bypass_restriction_desc),
+                                checked = uiState.miIslandBypassRestriction,
+                                onCheckedChange = {
+                                    viewModel.dispatch(NotificationSettingsAction.ChangeMiIslandBypassRestriction(it))
+                                },
+                            )
+                        }
                     }
                     AnimatedVisibility(
                         visible = activeStyle == NotificationStyle.MI_ISLAND && uiState.miIslandBypassRestriction,
                         enter = fadeIn() + expandVertically(),
                         exit = fadeOut() + shrinkVertically(),
                     ) {
-                        CouiIntNumberPickerWidget(
-                            title = stringResource(R.string.lab_mi_island_countdown),
-                            description = stringResource(R.string.lab_mi_island_countdown_desc),
-                            value = uiState.miIslandBlockingInterval,
-                            startInt = 50,
-                            endInt = 350,
-                        ) {
-                            viewModel.dispatch(NotificationSettingsAction.ChangeMiIslandBlockingInterval(it))
+                        Column {
+                            CouiCardDivider()
+                            CouiIntNumberPickerWidget(
+                                title = stringResource(R.string.lab_mi_island_countdown),
+                                description = stringResource(R.string.lab_mi_island_countdown_desc),
+                                value = uiState.miIslandBlockingInterval,
+                                startInt = 50,
+                                endInt = 350,
+                            ) {
+                                viewModel.dispatch(NotificationSettingsAction.ChangeMiIslandBlockingInterval(it))
+                            }
                         }
                     }
                     AnimatedVisibility(
@@ -180,14 +189,17 @@ fun CouiNotificationSettingsPage(
                         enter = fadeIn() + expandVertically(),
                         exit = fadeOut() + shrinkVertically(),
                     ) {
-                        CouiSwitchWidget(
-                            title = stringResource(id = R.string.lab_mi_island_outer_glow),
-                            description = stringResource(id = R.string.lab_mi_island_outer_glow_desc),
-                            checked = uiState.miIslandOuterGlow,
-                            onCheckedChange = {
-                                viewModel.dispatch(NotificationSettingsAction.ChangeMiIslandOuterGlow(it))
-                            },
-                        )
+                        Column {
+                            CouiCardDivider()
+                            CouiSwitchWidget(
+                                title = stringResource(id = R.string.lab_mi_island_outer_glow),
+                                description = stringResource(id = R.string.lab_mi_island_outer_glow_desc),
+                                checked = uiState.miIslandOuterGlow,
+                                onCheckedChange = {
+                                    viewModel.dispatch(NotificationSettingsAction.ChangeMiIslandOuterGlow(it))
+                                },
+                            )
+                        }
                     }
                 }
             }
@@ -204,6 +216,7 @@ fun CouiNotificationSettingsPage(
                         title = stringResource(id = R.string.show_dialog_when_pressing_notification),
                         description = stringResource(id = R.string.change_notification_touch_behavior),
                         checked = uiState.showDialogOnPress,
+                        cardListPosition = CardListPosition.Head,
                         onCheckedChange = {
                             viewModel.dispatch(NotificationSettingsAction.ChangeShowDialogOnPress(it))
                         },
@@ -211,6 +224,7 @@ fun CouiNotificationSettingsPage(
 
                     CouiAutoClearNotificationTimeWidget(
                         currentValue = uiState.successAutoClearSeconds,
+                        cardListPosition = CardListPosition.Tail,
                         onValueChange = { seconds ->
                             viewModel.dispatch(NotificationSettingsAction.ChangeAutoClearSeconds(seconds))
                         },
@@ -227,6 +241,7 @@ fun CouiNotificationSettingsPage(
 private fun CouiAutoClearNotificationTimeWidget(
     modifier: Modifier = Modifier,
     currentValue: Int,
+    cardListPosition: CardListPosition = CardListPosition.None,
     onValueChange: (Int) -> Unit,
 ) {
     val context = LocalContext.current
@@ -253,6 +268,7 @@ private fun CouiAutoClearNotificationTimeWidget(
         summary = stringResource(id = R.string.installer_settings_auto_clear_success_notification_desc),
         items = entries,
         selectedIndex = selectedIndex,
+        cardListPosition = cardListPosition,
         onSelectedIndexChange = { newIndex ->
             val newValue = options[newIndex]
             if (currentValue != newValue) {

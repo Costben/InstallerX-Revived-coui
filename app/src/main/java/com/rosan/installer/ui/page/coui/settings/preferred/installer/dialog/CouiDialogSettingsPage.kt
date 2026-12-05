@@ -35,6 +35,7 @@ import com.rosan.installer.ui.page.main.settings.preferred.installer.dialog.Dial
 import io.github.suqi8.coui.kmp.basic.COUIScrollBehavior
 import io.github.suqi8.coui.kmp.basic.Card
 import io.github.suqi8.coui.kmp.basic.CardDefaults
+import io.github.suqi8.coui.kmp.basic.CardListPosition
 import io.github.suqi8.coui.kmp.basic.DropdownItem
 import io.github.suqi8.coui.kmp.basic.SmallTitle
 import io.github.suqi8.coui.kmp.preference.WindowSpinnerPreference
@@ -98,6 +99,7 @@ fun CouiDialogSettingsPage(useBlur: Boolean, viewModel: DialogSettingsViewModel 
                         ),
                         items = comparisonOptions.map { DropdownItem(title = it) },
                         selectedIndex = if (uiState.hideIdenticalComparisons) 1 else 0,
+                        cardListPosition = CardListPosition.Head,
                         onSelectedIndexChange = { index ->
                             viewModel.dispatch(
                                 DialogSettingsAction.ChangeHideIdenticalComparisons(index == 1),
@@ -109,6 +111,7 @@ fun CouiDialogSettingsPage(useBlur: Boolean, viewModel: DialogSettingsViewModel 
                         title = stringResource(id = R.string.show_dialog_install_extended_menu),
                         description = stringResource(id = R.string.show_dialog_install_extended_menu_desc),
                         checked = uiState.showDialogInstallExtendedMenu,
+                        cardListPosition = CardListPosition.Middle,
                         onCheckedChange = {
                             viewModel.dispatch(DialogSettingsAction.ChangeShowDialogInstallExtendedMenu(it))
                         },
@@ -118,6 +121,7 @@ fun CouiDialogSettingsPage(useBlur: Boolean, viewModel: DialogSettingsViewModel 
                         title = stringResource(id = R.string.show_intelligent_suggestion),
                         description = stringResource(id = R.string.show_intelligent_suggestion_desc),
                         checked = uiState.showSmartSuggestion,
+                        cardListPosition = CardListPosition.Middle,
                         onCheckedChange = {
                             viewModel.dispatch(DialogSettingsAction.ChangeShowSuggestion(it))
                         },
@@ -127,6 +131,7 @@ fun CouiDialogSettingsPage(useBlur: Boolean, viewModel: DialogSettingsViewModel 
                         title = stringResource(id = R.string.disable_notification_on_dismiss),
                         description = stringResource(id = R.string.close_notification_immediately_on_dialog_dismiss),
                         checked = uiState.disableNotificationForDialogInstall,
+                        cardListPosition = CardListPosition.Tail,
                         onCheckedChange = {
                             viewModel.dispatch(DialogSettingsAction.ChangeShowDisableNotification(it))
                         },
@@ -147,6 +152,7 @@ fun CouiDialogSettingsPage(useBlur: Boolean, viewModel: DialogSettingsViewModel 
                         title = stringResource(id = R.string.auto_background_install),
                         description = stringResource(id = R.string.auto_background_install_desc),
                         checked = uiState.autoSilentInstall,
+                        cardListPosition = CardListPosition.Head,
                         onCheckedChange = {
                             viewModel.dispatch(DialogSettingsAction.ChangeAutoSilentInstall(it))
                         },
@@ -156,6 +162,7 @@ fun CouiDialogSettingsPage(useBlur: Boolean, viewModel: DialogSettingsViewModel 
                         title = stringResource(id = R.string.long_click_background_install),
                         description = stringResource(id = R.string.long_click_background_install_desc),
                         checked = uiState.longClickBackgroundInstall,
+                        cardListPosition = CardListPosition.Tail,
                         onCheckedChange = {
                             viewModel.dispatch(DialogSettingsAction.ChangeLongClickBackgroundInstall(it))
                         },
@@ -176,18 +183,21 @@ fun CouiDialogSettingsPage(useBlur: Boolean, viewModel: DialogSettingsViewModel 
                         title = stringResource(R.string.lab_tap_icon_to_share),
                         description = stringResource(R.string.lab_tap_icon_to_share_desc),
                         checked = uiState.tapIconToShare,
+                        cardListPosition = CardListPosition.Head,
                         onCheckedChange = { viewModel.dispatch(DialogSettingsAction.ChangeTapIconToShare(it)) },
                     )
                     CouiSwitchWidget(
                         title = stringResource(R.string.lab_show_apk_path),
                         description = stringResource(R.string.lab_show_apk_path_desc),
                         checked = uiState.showFilePath,
+                        cardListPosition = CardListPosition.Middle,
                         onCheckedChange = { viewModel.dispatch(DialogSettingsAction.ChangeShowFilePath(it)) },
                     )
                     CouiSwitchWidget(
                         title = stringResource(R.string.lab_show_install_initiator),
                         description = stringResource(R.string.lab_show_install_initiator_desc),
                         checked = uiState.showInstallInitiator,
+                        cardListPosition = CardListPosition.Tail,
                         onCheckedChange = { viewModel.dispatch(DialogSettingsAction.ChangeShowInstallInitiator(it)) },
                     )
                 }

@@ -53,6 +53,7 @@ import com.rosan.installer.util.toast
 import io.github.suqi8.coui.kmp.basic.COUIScrollBehavior
 import io.github.suqi8.coui.kmp.basic.Card
 import io.github.suqi8.coui.kmp.basic.CardDefaults
+import io.github.suqi8.coui.kmp.basic.CardListPosition
 import io.github.suqi8.coui.kmp.basic.SmallTitle
 import org.koin.androidx.compose.koinViewModel
 
@@ -122,10 +123,15 @@ fun CouiUninstallerGlobalSettingsPage(useBlur: Boolean, viewModel: UninstallerSe
                     cornerRadius = CardDefaults.GroupCornerRadius,
                     weight = CardDefaults.GroupWeight,
                 ) {
+                    val isBiometricAvailable = BiometricManager
+                        .from(LocalContext.current)
+                        .canAuthenticate(BIOMETRIC_WEAK or BIOMETRIC_STRONG or DEVICE_CREDENTIAL) ==
+                        BiometricManager.BIOMETRIC_SUCCESS
                     CouiSwitchWidget(
                         title = stringResource(id = R.string.uninstall_keep_data),
                         description = stringResource(id = R.string.uninstall_keep_data_desc),
                         checked = uiState.uninstallFlags.hasFlag(UninstallFlags.DELETE_KEEP_DATA),
+                        cardListPosition = CardListPosition.Head,
                         onCheckedChange = {
                             viewModel.dispatch(
                                 UninstallerSettingsAction.ToggleGlobalUninstallFlag(UninstallFlags.DELETE_KEEP_DATA, it),
@@ -136,6 +142,7 @@ fun CouiUninstallerGlobalSettingsPage(useBlur: Boolean, viewModel: UninstallerSe
                         title = stringResource(id = R.string.uninstall_all_users),
                         description = stringResource(id = R.string.uninstall_all_users_desc),
                         checked = uiState.uninstallFlags.hasFlag(UninstallFlags.DELETE_ALL_USERS),
+                        cardListPosition = CardListPosition.Middle,
                         onCheckedChange = {
                             viewModel.dispatch(
                                 UninstallerSettingsAction.ToggleGlobalUninstallFlag(UninstallFlags.DELETE_ALL_USERS, it),
@@ -146,22 +153,20 @@ fun CouiUninstallerGlobalSettingsPage(useBlur: Boolean, viewModel: UninstallerSe
                         title = stringResource(id = R.string.uninstall_delete_system_app),
                         description = stringResource(id = R.string.uninstall_delete_system_app_desc),
                         checked = uiState.uninstallFlags.hasFlag(UninstallFlags.DELETE_SYSTEM_APP),
+                        cardListPosition = if (isBiometricAvailable) CardListPosition.Middle else CardListPosition.Tail,
                         onCheckedChange = {
                             viewModel.dispatch(
                                 UninstallerSettingsAction.ToggleGlobalUninstallFlag(UninstallFlags.DELETE_SYSTEM_APP, it),
                             )
                         },
                     )
-                    if (BiometricManager
-                            .from(LocalContext.current)
-                            .canAuthenticate(BIOMETRIC_WEAK or BIOMETRIC_STRONG or DEVICE_CREDENTIAL) ==
-                        BiometricManager.BIOMETRIC_SUCCESS
-                    ) {
+                    if (isBiometricAvailable) {
                         CouiSwitchWidget(
                             icon = AppIcons.BiometricAuth,
                             title = stringResource(R.string.uninstaller_settings_require_biometric_auth),
                             description = stringResource(R.string.uninstaller_settings_require_biometric_auth_desc),
                             checked = uiState.uninstallerRequireBiometricAuth,
+                            cardListPosition = CardListPosition.Tail,
                             onCheckedChange = {
                                 viewModel.dispatch(UninstallerSettingsAction.ChangeBiometricAuth(it))
                             },
@@ -181,6 +186,7 @@ fun CouiUninstallerGlobalSettingsPage(useBlur: Boolean, viewModel: UninstallerSe
                     CouiNavigationItemWidget(
                         title = stringResource(R.string.uninstall_call_uninstaller_manually),
                         description = stringResource(R.string.uninstall_call_uninstaller_manually_desc),
+                        cardListPosition = CardListPosition.Full,
                     ) {
                         showUninstallInputDialog.value = true
                     }

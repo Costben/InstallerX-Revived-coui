@@ -42,6 +42,7 @@ import com.rosan.installer.ui.page.main.widget.util.OnLifecycleEvent
 import io.github.suqi8.coui.kmp.basic.COUIScrollBehavior
 import io.github.suqi8.coui.kmp.basic.Card
 import io.github.suqi8.coui.kmp.basic.CardDefaults
+import io.github.suqi8.coui.kmp.basic.CardListPosition
 import io.github.suqi8.coui.kmp.basic.SmallTitle
 import io.github.suqi8.coui.kmp.preference.CheckboxPreference
 import org.koin.androidx.compose.koinViewModel
@@ -134,6 +135,7 @@ fun CouiPrivPage(useBlur: Boolean, viewModel: HomePageViewModel = koinViewModel(
                         },
                         checked = uiState.globalAuthorizer == Authorizer.None,
                         enabled = uiState.isSessionInstallSupported,
+                        cardListPosition = CardListPosition.Head,
                         onCheckedChange = { viewModel.dispatch(HomePageViewAction.ChangeAuthorizer(Authorizer.None)) },
                     )
 
@@ -146,6 +148,7 @@ fun CouiPrivPage(useBlur: Boolean, viewModel: HomePageViewModel = koinViewModel(
                             stringResource(R.string.unavailable)
                         },
                         checked = uiState.globalAuthorizer == Authorizer.Root,
+                        cardListPosition = CardListPosition.Middle,
                         onCheckedChange = { viewModel.dispatch(HomePageViewAction.ChangeAuthorizer(Authorizer.Root)) },
                     )
 
@@ -157,6 +160,7 @@ fun CouiPrivPage(useBlur: Boolean, viewModel: HomePageViewModel = koinViewModel(
                             else -> stringResource(R.string.shizuku_not_available)
                         },
                         checked = uiState.globalAuthorizer == Authorizer.Shizuku,
+                        cardListPosition = CardListPosition.Middle,
                         onCheckedChange = { viewModel.dispatch(HomePageViewAction.ChangeAuthorizer(Authorizer.Shizuku)) },
                     )
 
@@ -168,6 +172,7 @@ fun CouiPrivPage(useBlur: Boolean, viewModel: HomePageViewModel = koinViewModel(
                             else -> stringResource(R.string.dhizuku_not_available)
                         },
                         checked = uiState.globalAuthorizer == Authorizer.Dhizuku,
+                        cardListPosition = CardListPosition.Middle,
                         onCheckedChange = { viewModel.dispatch(HomePageViewAction.ChangeAuthorizer(Authorizer.Dhizuku)) },
                     )
 
@@ -178,6 +183,7 @@ fun CouiPrivPage(useBlur: Boolean, viewModel: HomePageViewModel = koinViewModel(
                             stringResource(R.string.config_authorizer_customize)
                         },
                         checked = isCustomizeSelected,
+                        cardListPosition = CardListPosition.Tail,
                         onCheckedChange = {
                             if (isCustomizeSelected) {
                                 selectCustomizeOnConfirm = false

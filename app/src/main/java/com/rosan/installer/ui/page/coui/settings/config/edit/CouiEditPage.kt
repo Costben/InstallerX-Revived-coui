@@ -41,6 +41,7 @@ import com.rosan.installer.R
 import com.rosan.installer.domain.settings.model.config.BiometricAuthMode
 import com.rosan.installer.ui.navigation.LocalNavigator
 import com.rosan.installer.ui.page.coui.widgets.CouiBackButton
+import com.rosan.installer.ui.page.coui.widgets.CouiCardDivider
 import com.rosan.installer.ui.page.coui.widgets.CouiScaffold
 import com.rosan.installer.ui.page.coui.widgets.CouiSettingsTipCard
 import com.rosan.installer.ui.page.coui.widgets.CouiSmallTopAppBar
@@ -216,15 +217,19 @@ fun CouiEditPage(id: Long? = null, viewModel: EditViewModel = koinViewModel { pa
                 ) {
                     CouiDataAuthorizerWidget(state = state, dispatch = dispatch)
                     CouiDataCustomizeAuthorizerWidget(state = state, dispatch = dispatch)
+                    CouiCardDivider()
                     CouiDataInstallModeWidget(state = state, dispatch = dispatch)
+                    CouiCardDivider()
                     CouiDataAutoApproveSessionWidget(
                         state = state,
                         dispatch = dispatch,
                         onEnableRequest = { showAutoApproveSessionDialogState.value = true },
                     )
                     if (state.globalInstallerBiometricAuthMode == BiometricAuthMode.FollowConfig) {
+                        CouiCardDivider()
                         CouiDataRequireBiometricAuthWidget(state = state, dispatch = dispatch)
                     }
+                    CouiCardDivider()
                     CouiToastModeWidget(state = state, dispatch = dispatch)
                 }
             }
@@ -241,15 +246,23 @@ fun CouiEditPage(id: Long? = null, viewModel: EditViewModel = koinViewModel { pa
                     weight = CardDefaults.GroupWeight,
                 ) {
                     CouiDataUserWidget(state = state, dispatch = dispatch)
+                    CouiCardDivider()
                     CouiInstallReasonWidget(state = state, dispatch = dispatch)
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        CouiCardDivider()
                         CouiDataPackageSourceWidget(state = state, dispatch = dispatch)
                     }
+                    CouiCardDivider()
                     CouiDataInstallRequesterWidget(state = state, dispatch = dispatch)
+                    CouiCardDivider()
                     CouiDataDeclareInstallerWidget(state = state, dispatch = dispatch)
+                    CouiCardDivider()
                     CouiDataManualDexoptWidget(state = state, dispatch = dispatch)
+                    CouiCardDivider()
                     CouiDataAutoDeleteWidget(state = state, dispatch = dispatch)
+                    CouiCardDivider()
                     CouiDisplaySdkWidget(state = state, dispatch = dispatch)
+                    CouiCardDivider()
                     CouiDisplaySizeWidget(state = state, dispatch = dispatch)
                 }
             }
@@ -263,13 +276,18 @@ fun CouiEditPage(id: Long? = null, viewModel: EditViewModel = koinViewModel { pa
                     weight = CardDefaults.GroupWeight,
                 ) {
                     CouiDataForAllUserWidget(state = state, dispatch = dispatch)
+                    CouiCardDivider()
                     CouiDataAllowTestOnlyWidget(state = state, dispatch = dispatch)
+                    CouiCardDivider()
                     CouiDataAllowDowngradeWidget(state = state, dispatch = dispatch)
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                        CouiCardDivider()
                         CouiDataBypassLowTargetSdkWidget(state = state, dispatch = dispatch)
                     }
+                    CouiCardDivider()
                     CouiDataAllowAllRequestedPermissionsWidget(state = state, dispatch = dispatch)
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                        CouiCardDivider()
                         CouiRequestUpdateOwnershipWidget(state = state, dispatch = dispatch)
                     }
                 }
@@ -284,9 +302,12 @@ fun CouiEditPage(id: Long? = null, viewModel: EditViewModel = koinViewModel { pa
                     weight = CardDefaults.GroupWeight,
                 ) {
                     CouiDataSplitChooseAllWidget(state = state, dispatch = dispatch)
+                    CouiCardDivider()
                     CouiDataApkChooseAllWidget(state = state, dispatch = dispatch)
                     if (state.checkAppSignature) {
+                        CouiCardDivider()
                         CouiDataAllowSigMismatchWidget(state = state, dispatch = dispatch)
+                        CouiCardDivider()
                         CouiDataAllowSigUnknownWidget(state = state, dispatch = dispatch)
                     }
                 }

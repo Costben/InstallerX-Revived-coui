@@ -14,7 +14,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -31,6 +31,7 @@ import com.rosan.installer.domain.settings.model.config.Authorizer
 import com.rosan.installer.domain.settings.model.config.InstallerMode
 import com.rosan.installer.ui.icons.AppIcons
 import com.rosan.installer.ui.page.coui.installer.components.CouiInstallerButtonBar
+import com.rosan.installer.ui.page.coui.widgets.CouiCardDivider
 import com.rosan.installer.ui.page.coui.widgets.CouiSwitchWidget
 import com.rosan.installer.ui.page.coui.widgets.couiSheetCardColors
 import com.rosan.installer.ui.page.main.installer.InstallerViewAction
@@ -208,7 +209,10 @@ private fun CouiExtendedMenuLazyList(
             },
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            items(entities, key = { it.menuItem.nameResourceId }) { item ->
+            itemsIndexed(entities, key = { _, item -> item.menuItem.nameResourceId }) { index, item ->
+                if (index > 0) {
+                    CouiCardDivider()
+                }
                 val option = item.menuItem.action
                 val isSelected = option?.let { (installFlags and it.value) != 0 } ?: false
 

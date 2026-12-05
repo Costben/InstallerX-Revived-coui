@@ -54,6 +54,7 @@ import com.rosan.installer.core.env.AppConfig
 import com.rosan.installer.ui.navigation.LocalNavigator
 import com.rosan.installer.ui.navigation.Route
 import com.rosan.installer.ui.page.coui.widgets.CouiBackButton
+import com.rosan.installer.ui.page.coui.widgets.CouiCardDivider
 import com.rosan.installer.ui.page.coui.widgets.CouiErrorDisplaySheet
 import com.rosan.installer.ui.page.coui.widgets.CouiNavigationItemWidget
 import com.rosan.installer.ui.page.coui.widgets.CouiScaffold
@@ -68,6 +69,7 @@ import io.github.suqi8.coui.kmp.basic.BasicComponent
 import io.github.suqi8.coui.kmp.basic.COUIScrollBehavior
 import io.github.suqi8.coui.kmp.basic.Card
 import io.github.suqi8.coui.kmp.basic.CardDefaults
+import io.github.suqi8.coui.kmp.basic.CardListPosition
 import io.github.suqi8.coui.kmp.basic.InfiniteProgressIndicator
 import io.github.suqi8.coui.kmp.basic.SmallTitle
 import io.github.suqi8.coui.kmp.basic.Text
@@ -211,22 +213,26 @@ fun CouiAboutPage(
                     CouiNavigationItemWidget(
                         title = stringResource(R.string.get_source_code),
                         description = stringResource(R.string.get_source_code_detail),
+                        cardListPosition = CardListPosition.Head,
                         onClick = { uriHandler.openUri("https://github.com/wxxsfxyzm/InstallerX-Revived") },
                     )
                     CouiNavigationItemWidget(
                         title = stringResource(R.string.open_source_license),
                         description = stringResource(R.string.open_source_license_settings_description),
+                        cardListPosition = CardListPosition.Middle,
                         onClick = { navigator.push(Route.OpenSourceLicense) },
                     )
                     CouiNavigationItemWidget(
                         title = stringResource(R.string.get_update),
                         description = stringResource(R.string.get_update_detail),
+                        cardListPosition = if (uiState.hasUpdate) CardListPosition.Middle else CardListPosition.Tail,
                         onClick = { showUpdateDialog.value = true },
                     )
                     if (uiState.hasUpdate) {
                         CouiNavigationItemWidget(
                             title = stringResource(R.string.get_update_directly),
                             description = stringResource(R.string.get_update_directly_desc),
+                            cardListPosition = CardListPosition.Tail,
                             onClick = { viewModel.dispatch(AboutAction.PerformUpdate) },
                         )
                     }
@@ -247,6 +253,7 @@ fun CouiAboutPage(
                             title = stringResource(R.string.save_logs),
                             description = stringResource(R.string.save_logs_desc),
                             checked = uiState.enableFileLogging,
+                            cardListPosition = if (uiState.enableFileLogging) CardListPosition.Head else CardListPosition.Full,
                             onCheckedChange = { viewModel.dispatch(AboutAction.SetEnableFileLogging(it)) },
                         )
                         AnimatedVisibility(
@@ -254,11 +261,15 @@ fun CouiAboutPage(
                             enter = fadeIn() + expandVertically(),
                             exit = fadeOut() + shrinkVertically(),
                         ) {
-                            BasicComponent(
-                                title = stringResource(R.string.export_logs),
-                                summary = stringResource(R.string.export_logs_desc),
-                                onClick = { viewModel.dispatch(AboutAction.ShareLog) },
-                            )
+                            Column {
+                                CouiCardDivider()
+                                BasicComponent(
+                                    title = stringResource(R.string.export_logs),
+                                    summary = stringResource(R.string.export_logs_desc),
+                                    cardListPosition = CardListPosition.Tail,
+                                    onClick = { viewModel.dispatch(AboutAction.ShareLog) },
+                                )
+                            }
                         }
                     }
                 }

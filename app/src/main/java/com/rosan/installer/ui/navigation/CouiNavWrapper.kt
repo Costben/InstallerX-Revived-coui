@@ -7,24 +7,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.res.vectorResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rosan.installer.R
 import com.rosan.installer.domain.settings.model.preferences.ThemeState
 import com.rosan.installer.domain.settings.repository.ConfigRepository
-import com.rosan.installer.ui.icons.AppIcons
+import com.rosan.installer.ui.icons.CouiNavIcons
+import com.rosan.installer.ui.page.coui.settings.CouiNavigationItem
 import com.rosan.installer.ui.page.coui.settings.CouiSettingsCompactLayout
 import com.rosan.installer.ui.page.coui.settings.CouiSettingsWideScreenLayout
 import com.rosan.installer.ui.page.main.settings.SettingsSharedViewModel
 import com.rosan.installer.ui.theme.LocalWindowLayoutInfo
 import com.rosan.installer.ui.theme.WindowLayoutType
-import io.github.suqi8.coui.kmp.basic.NavigationItem
 import io.github.suqi8.coui.kmp.basic.SnackbarHostState
-import io.github.suqi8.coui.kmp.icon.COUIIcons
-import io.github.suqi8.coui.kmp.icon.extended.Layers
-import io.github.suqi8.coui.kmp.icon.extended.Settings
 import kotlinx.coroutines.flow.map
 import org.koin.compose.koinInject
 
@@ -38,28 +33,31 @@ fun CouiMainPageWrapper(uiState: ThemeState, sharedViewModel: SettingsSharedView
     val configCountFlow = remember { configRepo.flowAll().map { it.size } }
     val configCount by configCountFlow.collectAsStateWithLifecycle(initialValue = 0)
     val homeLabel = stringResource(R.string.home)
-    val homeIcon = ImageVector.vectorResource(R.drawable.ic_tile_icon)
     val configLabel = stringResource(R.string.config)
     val historyLabel = stringResource(R.string.history)
     val preferredLabel = stringResource(R.string.preferred)
 
     val navigationItems = remember(homeLabel, configLabel, historyLabel, preferredLabel) {
         listOf(
-            NavigationItem(
+            CouiNavigationItem(
                 label = homeLabel,
-                icon = homeIcon,
+                icon = CouiNavIcons.HomeUnselected,
+                selectedIcon = CouiNavIcons.HomeSelected,
             ),
-            NavigationItem(
+            CouiNavigationItem(
                 label = configLabel,
-                icon = COUIIcons.Layers,
+                icon = CouiNavIcons.ConfigUnselected,
+                selectedIcon = CouiNavIcons.ConfigSelected,
             ),
-            NavigationItem(
+            CouiNavigationItem(
                 label = historyLabel,
-                icon = AppIcons.History,
+                icon = CouiNavIcons.HistoryUnselected,
+                selectedIcon = CouiNavIcons.HistorySelected,
             ),
-            NavigationItem(
+            CouiNavigationItem(
                 label = preferredLabel,
-                icon = COUIIcons.Settings,
+                icon = CouiNavIcons.SettingsUnselected,
+                selectedIcon = CouiNavIcons.SettingsSelected,
             ),
         )
     }

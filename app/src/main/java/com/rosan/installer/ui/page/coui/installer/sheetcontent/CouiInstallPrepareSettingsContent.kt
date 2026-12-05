@@ -29,6 +29,7 @@ import com.rosan.installer.ui.page.main.installer.InstallerViewModel
 import com.rosan.installer.ui.util.isGestureNavigation
 import io.github.suqi8.coui.kmp.basic.Card
 import io.github.suqi8.coui.kmp.basic.CardDefaults
+import io.github.suqi8.coui.kmp.basic.CardListPosition
 
 @Composable
 fun CouiPrepareSettingsContent(
@@ -65,6 +66,8 @@ fun CouiPrepareSettingsContent(
             weight = CardDefaults.GroupWeight,
             colors = couiSheetCardColors(),
         ) {
+            val showOemSpecial = DeviceConfig.currentManufacturer == Manufacturer.OPPO ||
+                DeviceConfig.currentManufacturer == Manufacturer.ONEPLUS
             CouiSwitchWidget(
                 title = stringResource(R.string.config_display_sdk_version),
                 description = stringResource(
@@ -73,6 +76,7 @@ fun CouiPrepareSettingsContent(
                     stringResource(id = R.string.config_display_module_extra_info_desc),
                 ),
                 checked = config.displaySdk,
+                cardListPosition = CardListPosition.Head,
                 onCheckedChange = { newValue ->
                     viewModel.updateConfig { it.copy(displaySdk = newValue) }
                 },
@@ -81,6 +85,7 @@ fun CouiPrepareSettingsContent(
                 title = stringResource(R.string.config_display_size),
                 description = stringResource(R.string.config_display_size_desc),
                 checked = config.displaySize,
+                cardListPosition = CardListPosition.Middle,
                 onCheckedChange = { newValue ->
                     viewModel.updateConfig { it.copy(displaySize = newValue) }
                 },
@@ -89,18 +94,18 @@ fun CouiPrepareSettingsContent(
                 title = stringResource(R.string.config_auto_delete),
                 description = stringResource(R.string.config_auto_delete_desc),
                 checked = config.autoDelete,
+                cardListPosition = if (showOemSpecial) CardListPosition.Middle else CardListPosition.Tail,
                 onCheckedChange = { newValue ->
                     viewModel.updateConfig { it.copy(autoDelete = newValue) }
                 },
             )
 
-            if (DeviceConfig.currentManufacturer == Manufacturer.OPPO ||
-                DeviceConfig.currentManufacturer == Manufacturer.ONEPLUS
-            ) {
+            if (showOemSpecial) {
                 CouiSwitchWidget(
                     title = stringResource(R.string.installer_show_oem_special),
                     description = stringResource(R.string.installer_show_oem_special_desc),
                     checked = settings.showOPPOSpecial,
+                    cardListPosition = CardListPosition.Tail,
                     onCheckedChange = { newValue ->
                         viewModel.dispatch(InstallerViewAction.SetTempShowOPPOSpecial(newValue))
                     },
@@ -117,6 +122,7 @@ fun CouiPrepareSettingsContent(
                 title = stringResource(R.string.lab_show_apk_path),
                 description = stringResource(R.string.lab_show_apk_path_desc),
                 checked = settings.labShowFilePath,
+                cardListPosition = CardListPosition.Head,
                 onCheckedChange = { newValue ->
                     viewModel.dispatch(InstallerViewAction.SetTempLabShowFilePath(newValue))
                 },
@@ -126,6 +132,7 @@ fun CouiPrepareSettingsContent(
                 title = stringResource(R.string.lab_show_install_initiator),
                 description = stringResource(R.string.lab_show_install_initiator_desc),
                 checked = settings.labShowInstallInitiator,
+                cardListPosition = CardListPosition.Tail,
                 onCheckedChange = { newValue ->
                     viewModel.dispatch(InstallerViewAction.SetTempLabShowInstallInitiator(newValue))
                 },

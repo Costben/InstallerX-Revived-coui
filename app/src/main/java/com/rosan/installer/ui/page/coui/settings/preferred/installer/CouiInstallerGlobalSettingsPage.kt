@@ -65,6 +65,7 @@ import com.rosan.installer.ui.icons.AppIcons
 import com.rosan.installer.ui.navigation.LocalNavigator
 import com.rosan.installer.ui.navigation.Route
 import com.rosan.installer.ui.page.coui.widgets.CouiBackButton
+import com.rosan.installer.ui.page.coui.widgets.CouiCardDivider
 import com.rosan.installer.ui.page.coui.widgets.CouiNavigationItemWidget
 import com.rosan.installer.ui.page.coui.widgets.CouiScaffold
 import com.rosan.installer.ui.page.coui.widgets.CouiSmallTopAppBar
@@ -77,6 +78,7 @@ import io.github.suqi8.coui.kmp.basic.ButtonDefaults
 import io.github.suqi8.coui.kmp.basic.COUIScrollBehavior
 import io.github.suqi8.coui.kmp.basic.Card
 import io.github.suqi8.coui.kmp.basic.CardDefaults
+import io.github.suqi8.coui.kmp.basic.CardListPosition
 import io.github.suqi8.coui.kmp.basic.DropdownItem
 import io.github.suqi8.coui.kmp.basic.HorizontalDivider
 import io.github.suqi8.coui.kmp.basic.Icon
@@ -135,27 +137,30 @@ fun CouiInstallerGlobalSettingsPage(useBlur: Boolean, viewModel: InstallerSettin
                     cornerRadius = CardDefaults.GroupCornerRadius,
                     weight = CardDefaults.GroupWeight,
                 ) {
+                    val isBiometricAvailable = BiometricManager
+                        .from(context)
+                        .canAuthenticate(BIOMETRIC_WEAK or BIOMETRIC_STRONG or DEVICE_CREDENTIAL) ==
+                        BiometricManager.BIOMETRIC_SUCCESS
                     CouiNavigationItemWidget(
                         title = stringResource(R.string.dialog_settings),
                         description = stringResource(R.string.dialog_settings_desc),
+                        cardListPosition = CardListPosition.Head,
                         onClick = { navigator.push(Route.DialogSettings) },
                     )
                     CouiNavigationItemWidget(
                         title = stringResource(R.string.notification_settings),
                         description = stringResource(R.string.notification_settings_desc),
+                        cardListPosition = CardListPosition.Middle,
                         onClick = { navigator.push(Route.NotificationSettings) },
                     )
                     CouiNavigationItemWidget(
                         title = stringResource(R.string.authorizer_customization),
                         description = stringResource(R.string.authorizer_customization_desc),
+                        cardListPosition = if (isBiometricAvailable) CardListPosition.Middle else CardListPosition.Tail,
                         onClick = { navigator.push(Route.AuthorizerCust) },
                     )
 
-                    if (BiometricManager
-                            .from(context)
-                            .canAuthenticate(BIOMETRIC_WEAK or BIOMETRIC_STRONG or DEVICE_CREDENTIAL) ==
-                        BiometricManager.BIOMETRIC_SUCCESS
-                    ) {
+                    if (isBiometricAvailable) {
                         val biometricModes = remember {
                             listOf(
                                 BiometricAuthMode.Disable,
@@ -190,6 +195,7 @@ fun CouiInstallerGlobalSettingsPage(useBlur: Boolean, viewModel: InstallerSettin
                             summary = dynamicSummary,
                             items = entries,
                             selectedIndex = selectedIndex,
+                            cardListPosition = CardListPosition.Tail,
                             onSelectedIndexChange = { index ->
                                 viewModel.dispatch(
                                     InstallerSettingsAction.ChangeBiometricAuth(biometricModes[index]),
@@ -221,14 +227,17 @@ fun CouiInstallerGlobalSettingsPage(useBlur: Boolean, viewModel: InstallerSettin
                         enter = fadeIn() + expandVertically(),
                         exit = fadeOut() + shrinkVertically(),
                     ) {
-                        CouiSwitchWidget(
-                            title = stringResource(R.string.config_check_source_stamp),
-                            description = stringResource(R.string.config_check_source_stamp_desc),
-                            checked = uiState.checkSourceStamp,
-                            onCheckedChange = {
-                                viewModel.dispatch(InstallerSettingsAction.ChangeCheckSourceStamp(it))
-                            },
-                        )
+                        Column {
+                            CouiCardDivider()
+                            CouiSwitchWidget(
+                                title = stringResource(R.string.config_check_source_stamp),
+                                description = stringResource(R.string.config_check_source_stamp_desc),
+                                checked = uiState.checkSourceStamp,
+                                onCheckedChange = {
+                                    viewModel.dispatch(InstallerSettingsAction.ChangeCheckSourceStamp(it))
+                                },
+                            )
+                        }
                     }
 
                     AnimatedVisibility(
@@ -236,14 +245,17 @@ fun CouiInstallerGlobalSettingsPage(useBlur: Boolean, viewModel: InstallerSettin
                         enter = fadeIn() + expandVertically(),
                         exit = fadeOut() + shrinkVertically(),
                     ) {
-                        CouiSwitchWidget(
-                            title = stringResource(R.string.config_show_signature_info_on_match),
-                            description = stringResource(R.string.config_show_signature_info_on_match_desc),
-                            checked = uiState.showSignatureInfoOnMatch,
-                            onCheckedChange = {
-                                viewModel.dispatch(InstallerSettingsAction.ChangeShowSignatureInfoOnMatch(it))
-                            },
-                        )
+                        Column {
+                            CouiCardDivider()
+                            CouiSwitchWidget(
+                                title = stringResource(R.string.config_show_signature_info_on_match),
+                                description = stringResource(R.string.config_show_signature_info_on_match_desc),
+                                checked = uiState.showSignatureInfoOnMatch,
+                                onCheckedChange = {
+                                    viewModel.dispatch(InstallerSettingsAction.ChangeShowSignatureInfoOnMatch(it))
+                                },
+                            )
+                        }
                     }
 
                     AnimatedVisibility(
@@ -251,14 +263,17 @@ fun CouiInstallerGlobalSettingsPage(useBlur: Boolean, viewModel: InstallerSettin
                         enter = fadeIn() + expandVertically(),
                         exit = fadeOut() + shrinkVertically(),
                     ) {
-                        CouiSwitchWidget(
-                            title = stringResource(R.string.config_show_signature_details),
-                            description = stringResource(R.string.config_show_signature_details_desc),
-                            checked = uiState.showSignatureDetails,
-                            onCheckedChange = {
-                                viewModel.dispatch(InstallerSettingsAction.ChangeShowSignatureDetails(it))
-                            },
-                        )
+                        Column {
+                            CouiCardDivider()
+                            CouiSwitchWidget(
+                                title = stringResource(R.string.config_show_signature_details),
+                                description = stringResource(R.string.config_show_signature_details_desc),
+                                checked = uiState.showSignatureDetails,
+                                onCheckedChange = {
+                                    viewModel.dispatch(InstallerSettingsAction.ChangeShowSignatureDetails(it))
+                                },
+                            )
+                        }
                     }
                 }
             }
@@ -284,12 +299,15 @@ fun CouiInstallerGlobalSettingsPage(useBlur: Boolean, viewModel: InstallerSettin
                         enter = fadeIn() + expandVertically(),
                         exit = fadeOut() + shrinkVertically(),
                     ) {
-                        CouiSwitchWidget(
-                            title = stringResource(R.string.config_quick_open_lsposed),
-                            description = stringResource(R.string.config_quick_open_lsposed_desc),
-                            checked = uiState.quickOpenLSPosed,
-                            onCheckedChange = { viewModel.dispatch(InstallerSettingsAction.ChangeQuickOpenLSPosed(it)) },
-                        )
+                        Column {
+                            CouiCardDivider()
+                            CouiSwitchWidget(
+                                title = stringResource(R.string.config_quick_open_lsposed),
+                                description = stringResource(R.string.config_quick_open_lsposed_desc),
+                                checked = uiState.quickOpenLSPosed,
+                                onCheckedChange = { viewModel.dispatch(InstallerSettingsAction.ChangeQuickOpenLSPosed(it)) },
+                            )
+                        }
                     }
                 }
             }
@@ -310,6 +328,7 @@ fun CouiInstallerGlobalSettingsPage(useBlur: Boolean, viewModel: InstallerSettin
                             title = stringResource(id = R.string.installer_show_oem_special),
                             description = stringResource(id = R.string.installer_show_oem_special_desc),
                             checked = uiState.showOPPOSpecial,
+                            cardListPosition = CardListPosition.Full,
                             onCheckedChange = { viewModel.dispatch(InstallerSettingsAction.ChangeShowOPPOSpecial(it)) },
                         )
                     }

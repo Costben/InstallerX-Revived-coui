@@ -65,6 +65,7 @@ import io.github.suqi8.coui.kmp.basic.ButtonDefaults
 import io.github.suqi8.coui.kmp.basic.COUIScrollBehavior
 import io.github.suqi8.coui.kmp.basic.Card
 import io.github.suqi8.coui.kmp.basic.CardDefaults
+import io.github.suqi8.coui.kmp.basic.CardListPosition
 import io.github.suqi8.coui.kmp.basic.SmallTitle
 import io.github.suqi8.coui.kmp.basic.SnackbarDuration
 import io.github.suqi8.coui.kmp.basic.SnackbarHostState
@@ -232,18 +233,21 @@ fun CouiPreferredPage(
                         icon = AppIcons.Theme,
                         title = stringResource(R.string.theme_settings),
                         description = stringResource(R.string.theme_settings_desc),
+                        cardListPosition = CardListPosition.Head,
                         onClick = { navigator.push(Route.Theme) },
                     )
                     CouiNavigationItemWidget(
                         icon = AppIcons.InstallMode,
                         title = stringResource(R.string.installer_settings),
                         description = stringResource(R.string.installer_settings_desc),
+                        cardListPosition = CardListPosition.Middle,
                         onClick = { navigator.push(Route.InstallerGlobal) },
                     )
                     CouiNavigationItemWidget(
                         icon = AppIcons.InstallMode,
                         title = stringResource(R.string.uninstaller_settings),
                         description = stringResource(R.string.uninstaller_settings_desc),
+                        cardListPosition = CardListPosition.Tail,
                         onClick = { navigator.push(Route.UninstallerGlobal) },
                     )
                 }
@@ -276,6 +280,7 @@ fun CouiPreferredPage(
                                 R.string.network_settings_internet_access_disabled_desc
                             },
                         ),
+                        cardListPosition = CardListPosition.Head,
                         onClick = { navigator.push(Route.Network) },
                     )
                     CouiDisableAdbVerify(
@@ -283,6 +288,7 @@ fun CouiPreferredPage(
                         isError = uiState.authorizer == Authorizer.Dhizuku,
                         enabled = uiState.authorizer != Authorizer.Dhizuku &&
                             uiState.authorizer != Authorizer.None,
+                        cardListPosition = CardListPosition.Middle,
                         onCheckedChange = { isDisabled ->
                             viewModel.dispatch(
                                 PreferredViewAction.SetAdbVerifyEnabledState(!isDisabled),
@@ -292,11 +298,13 @@ fun CouiPreferredPage(
                     CouiIgnoreBatteryOptimizationSetting(
                         checked = uiState.isIgnoringBatteryOptimizations,
                         enabled = !uiState.isIgnoringBatteryOptimizations,
+                        cardListPosition = CardListPosition.Middle,
                     ) { viewModel.dispatch(PreferredViewAction.RequestIgnoreBatteryOptimization) }
                     CouiSwitchWidget(
                         title = stringResource(R.string.theme_settings_hide_launcher_icon),
                         description = stringResource(R.string.theme_settings_hide_launcher_icon_desc),
                         checked = !uiState.showLauncherIcon,
+                        cardListPosition = CardListPosition.Tail,
                         onCheckedChange = { newCheckedState ->
                             if (newCheckedState) {
                                 showHideLauncherIconDialog.value = true
@@ -320,12 +328,14 @@ fun CouiPreferredPage(
                         title = stringResource(R.string.backup_settings_export),
                         summary = stringResource(R.string.backup_settings_export_desc),
                         enabled = !uiState.backupBusy,
+                        cardListPosition = CardListPosition.Head,
                         onClick = { viewModel.dispatch(PreferredViewAction.RequestExportBackup) },
                     )
                     BasicComponent(
                         title = stringResource(R.string.backup_settings_restore),
                         summary = stringResource(R.string.backup_settings_restore_desc),
                         enabled = !uiState.backupBusy,
+                        cardListPosition = CardListPosition.Tail,
                         onClick = { restoreLauncher.launch(arrayOf("application/json", "text/json", "*/*")) },
                     )
                 }
@@ -342,6 +352,7 @@ fun CouiPreferredPage(
                     CouiNavigationItemWidget(
                         title = stringResource(R.string.lab),
                         description = stringResource(R.string.lab_desc),
+                        cardListPosition = CardListPosition.Head,
                         onClick = { navigator.push(Route.Lab) },
                     )
                     BasicComponent(
@@ -358,6 +369,7 @@ fun CouiPreferredPage(
                             color = if (uiState.hasUpdate) COUITheme.colorScheme.primary else COUITheme.colorScheme.onSurfaceVariantSummary,
                             disabledColor = COUITheme.colorScheme.disabledOnSecondaryVariant,
                         ),
+                        cardListPosition = CardListPosition.Tail,
                         onClick = { navigator.push(Route.About) },
                     )
                 }
@@ -554,6 +566,7 @@ private fun CouiDisableAdbVerify(
     checked: Boolean,
     isError: Boolean,
     enabled: Boolean,
+    cardListPosition: CardListPosition = CardListPosition.None,
     onCheckedChange: (Boolean) -> Unit,
 ) {
     CouiSwitchWidget(
@@ -565,6 +578,7 @@ private fun CouiDisableAdbVerify(
         },
         checked = checked,
         enabled = enabled,
+        cardListPosition = cardListPosition,
         onCheckedChange = onCheckedChange,
     )
 }
@@ -573,6 +587,7 @@ private fun CouiDisableAdbVerify(
 private fun CouiIgnoreBatteryOptimizationSetting(
     checked: Boolean,
     enabled: Boolean,
+    cardListPosition: CardListPosition = CardListPosition.None,
     onCheckedChange: (Boolean) -> Unit,
 ) {
     CouiSwitchWidget(
@@ -584,6 +599,7 @@ private fun CouiIgnoreBatteryOptimizationSetting(
         },
         checked = checked,
         enabled = enabled,
+        cardListPosition = cardListPosition,
         onCheckedChange = onCheckedChange,
     )
 }

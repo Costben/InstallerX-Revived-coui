@@ -36,6 +36,7 @@ import io.github.suqi8.coui.kmp.basic.BasicComponent
 import io.github.suqi8.coui.kmp.basic.ButtonDefaults
 import io.github.suqi8.coui.kmp.basic.Card
 import io.github.suqi8.coui.kmp.basic.CardDefaults
+import io.github.suqi8.coui.kmp.basic.CardListPosition
 import io.github.suqi8.coui.kmp.basic.Icon
 import io.github.suqi8.coui.kmp.basic.Text
 import io.github.suqi8.coui.kmp.basic.TextButton
@@ -126,6 +127,7 @@ fun CouiUpdateDialog(showState: MutableState<Boolean>, onDismiss: () -> Unit) {
             ) {
                 BasicComponent(
                     title = "GitHub",
+                    cardListPosition = CardListPosition.Head,
                     onClick = {
                         uriHandler.openUri("https://github.com/wxxsfxyzm/InstallerX-Revived/releases")
                         onDismiss()
@@ -139,6 +141,7 @@ fun CouiUpdateDialog(showState: MutableState<Boolean>, onDismiss: () -> Unit) {
                 )
                 BasicComponent(
                     title = "Telegram",
+                    cardListPosition = CardListPosition.Tail,
                     onClick = {
                         uriHandler.openUri("https://t.me/installerx_revived")
                         onDismiss()

@@ -60,6 +60,7 @@ import io.github.suqi8.coui.kmp.basic.BasicComponent
 import io.github.suqi8.coui.kmp.basic.COUIScrollBehavior
 import io.github.suqi8.coui.kmp.basic.Card
 import io.github.suqi8.coui.kmp.basic.CardDefaults
+import io.github.suqi8.coui.kmp.basic.CardListPosition
 import io.github.suqi8.coui.kmp.basic.Icon
 import io.github.suqi8.coui.kmp.basic.SnackbarHostState
 import io.github.suqi8.coui.kmp.basic.Text
@@ -144,10 +145,12 @@ fun CouiHomePage(
                     BasicComponent(
                         title = stringResource(R.string.home_device_info_model),
                         summary = uiState.deviceName,
+                        cardListPosition = CardListPosition.Head,
                     )
                     BasicComponent(
                         title = stringResource(R.string.home_device_info_system),
                         summary = DeviceConfig.systemVersion,
+                        cardListPosition = CardListPosition.Middle,
                     )
                     val isCustomizeAuthorizer = uiState.globalAuthorizer == Authorizer.Customize
                     val authorizerText = when {
@@ -188,10 +191,12 @@ fun CouiHomePage(
                     BasicComponent(
                         title = stringResource(R.string.home_device_info_active_authorizer),
                         summary = authorizerText,
+                        cardListPosition = CardListPosition.Middle,
                     )
                     BasicComponent(
                         title = stringResource(R.string.home_device_info_default_installer),
                         summary = uiState.defaultInstaller,
+                        cardListPosition = CardListPosition.Tail,
                     )
                 }
             }
@@ -205,6 +210,7 @@ fun CouiHomePage(
                     BasicComponent(
                         title = stringResource(R.string.home_learn_more_installerx_title),
                         summary = stringResource(R.string.home_learn_more_installerx_desc),
+                        cardListPosition = CardListPosition.Full,
                         endActions = {
                             Icon(
                                 painter = painterResource(id = R.drawable.ic_link_icon),

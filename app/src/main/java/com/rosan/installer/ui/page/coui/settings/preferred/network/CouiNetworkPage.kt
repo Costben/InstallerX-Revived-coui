@@ -41,6 +41,7 @@ import com.rosan.installer.domain.settings.model.preferences.HttpProfile
 import com.rosan.installer.domain.settings.model.preferences.NetworkAppNameSource
 import com.rosan.installer.ui.navigation.LocalNavigator
 import com.rosan.installer.ui.page.coui.widgets.CouiBackButton
+import com.rosan.installer.ui.page.coui.widgets.CouiCardDivider
 import com.rosan.installer.ui.page.coui.widgets.CouiCustomGithubProxyUrlDialog
 import com.rosan.installer.ui.page.coui.widgets.CouiGithubUpdateChannelSelectionDialog
 import com.rosan.installer.ui.page.coui.widgets.CouiNavigationItemWidget
@@ -53,6 +54,7 @@ import io.github.suqi8.coui.kmp.basic.ButtonDefaults
 import io.github.suqi8.coui.kmp.basic.COUIScrollBehavior
 import io.github.suqi8.coui.kmp.basic.Card
 import io.github.suqi8.coui.kmp.basic.CardDefaults
+import io.github.suqi8.coui.kmp.basic.CardListPosition
 import io.github.suqi8.coui.kmp.basic.DropdownItem
 import io.github.suqi8.coui.kmp.basic.SmallTitle
 import io.github.suqi8.coui.kmp.basic.Text
@@ -173,6 +175,7 @@ fun CouiNetworkPage(useBlur: Boolean, viewModel: NetworkSettingsViewModel = koin
                             viewModel.dispatch(NetworkSettingsAction.ChangeInternetAccess(enabled))
                         },
                         title = stringResource(R.string.network_access),
+                        cardListPosition = CardListPosition.Full,
                     )
                 }
             }
@@ -199,10 +202,12 @@ fun CouiNetworkPage(useBlur: Boolean, viewModel: NetworkSettingsViewModel = koin
                             },
                         )
                         if (uiState.networkSourceMode == NetworkSourceMode.Automatic) {
+                            CouiCardDivider()
                             CouiNetworkAppNameSourcePreference(
                                 source = uiState.networkAppNameSource,
                                 onChange = { viewModel.dispatch(NetworkSettingsAction.ChangeAppNameSource(it)) },
                             )
+                            CouiCardDivider()
                             CouiSwitchWidget(
                                 title = stringResource(R.string.network_load_app_icon),
                                 description = stringResource(R.string.network_load_app_icon_desc),
@@ -212,6 +217,7 @@ fun CouiNetworkPage(useBlur: Boolean, viewModel: NetworkSettingsViewModel = koin
                                 },
                             )
                         }
+                        CouiCardDivider()
                         val allowSecureString = stringResource(R.string.lab_http_profile_secure)
                         val allowLocalString = stringResource(R.string.lab_http_profile_local)
                         val allowAllString = stringResource(R.string.lab_http_profile_all)
@@ -249,6 +255,7 @@ fun CouiNetworkPage(useBlur: Boolean, viewModel: NetworkSettingsViewModel = koin
                                 stringResource(R.string.lab_update_github_proxy_custom)
                             }
                         }
+                        CouiCardDivider()
                         CouiNavigationItemWidget(
                             title = stringResource(R.string.lab_update_github_proxy),
                             description = channelSummary,

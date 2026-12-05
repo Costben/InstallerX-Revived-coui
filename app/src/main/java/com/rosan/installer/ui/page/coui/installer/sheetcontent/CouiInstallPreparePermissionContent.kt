@@ -10,7 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -35,6 +35,7 @@ import io.github.suqi8.coui.kmp.basic.ButtonDefaults
 import io.github.suqi8.coui.kmp.basic.Card
 import io.github.suqi8.coui.kmp.basic.CardDefaults
 import io.github.suqi8.coui.kmp.basic.TextButton
+import io.github.suqi8.coui.kmp.basic.cardListPositionOf
 
 @Composable
 fun CouiInstallPreparePermissionContent(
@@ -74,7 +75,7 @@ fun CouiInstallPreparePermissionContent(
             colors = couiSheetCardColors(),
         ) {
             LazyColumn {
-                items(permissionList) { permission ->
+                itemsIndexed(permissionList) { index, permission ->
                     val context = LocalContext.current
                     val permissionLabel = remember(permission) {
                         context.getBestPermissionLabel(permission)
@@ -83,6 +84,7 @@ fun CouiInstallPreparePermissionContent(
                     BasicComponent(
                         title = permissionLabel,
                         summary = permission,
+                        cardListPosition = cardListPositionOf(index, permissionList.size),
                     )
                 }
             }
