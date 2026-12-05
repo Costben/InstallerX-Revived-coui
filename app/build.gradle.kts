@@ -271,6 +271,11 @@ dependencies {
     implementation(libs.miuix.icons)
     implementation(libs.miuix.navigation)
 
+    // coui 17
+    implementation(libs.coui.ui)
+    implementation(libs.coui.preference)
+    implementation(libs.coui.icons)
+
     // okhttp
     implementation(platform(libs.okhttp.bom))
     implementation(libs.okhttp)

@@ -8,6 +8,7 @@ import com.rosan.installer.domain.settings.model.preferences.AppPreferences
 import kotlinx.coroutines.flow.Flow
 
 enum class StringSetting {
+    UiStyle,
     ThemeMode,
     ThemePaletteStyle,
     ThemeColorSpec,
@@ -45,6 +46,7 @@ enum class BooleanSetting {
     UiUseMiuix,
     UiUseMiuixOs4,
     UiUseMiuixMonet,
+    UiUseCouiMonet,
     UiUseAppleFloatingBar,
     UiDynColorFollowPkgIcon,
     LiveActivityDynColorFollowPkgIcon,

@@ -21,6 +21,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.rosan.installer.R
 import com.rosan.installer.domain.settings.model.preferences.ThemeState
+import com.rosan.installer.domain.settings.model.preferences.theme.UiStyle
 import com.rosan.installer.domain.settings.provider.ThemeStateProvider
 import com.rosan.installer.framework.packageupdate.SelfUpdateRecoveryManager
 import com.rosan.installer.ui.navigation.InstallerNavContainer
@@ -29,6 +30,7 @@ import com.rosan.installer.ui.theme.InstallerTheme
 import com.rosan.installer.ui.theme.LocalWindowLayoutInfo
 import com.rosan.installer.ui.theme.rememberWindowLayoutInfo
 import com.rosan.installer.util.toast
+import io.github.suqi8.coui.kmp.theme.COUITheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import org.koin.core.component.KoinComponent
@@ -78,30 +80,29 @@ class SettingsActivity :
             ) {
                 InstallerTheme(
                     useMiuix = uiState.useMiuix,
+                    uiStyle = uiState.uiStyle,
                     useMiuixOs4 = uiState.useMiuixOs4,
                     themeMode = uiState.themeMode,
                     paletteStyle = uiState.paletteStyle,
                     colorSpec = uiState.colorSpec,
                     useDynamicColor = uiState.useDynamicColor,
                     useMiuixMonet = uiState.useMiuixMonet,
+                    useCouiMonet = uiState.useCouiMonet,
                     seedColor = androidx.compose.ui.graphics.Color(uiState.seedColor),
                     useAmoled = uiState.useAmoled,
+                    useBlur = uiState.useBlur,
                 ) {
-                    // Keep the host in every UI family and Miuix style, even though only Miuix uses it.
-                    // The host's Scaffold composes content in a SubcomposeLayout; making it conditional
-                    // forces the navigation tree to move out of a subcomposition disposed in the same
-                    // frame, which crashes with "Could not resolve state for movable content".
                     InstallerMiuixComponentHost(
                         useOs4 = InstallerTheme.useMiuixOs4,
-                        useBlur = uiState.useMiuix && uiState.useBlur,
+                        useBlur = uiState.uiStyle == UiStyle.MIUIX && uiState.useBlur,
                         modifier = Modifier.fillMaxSize(),
                         // The Box below paints the themed background, so skip the Scaffold's overdraw.
                         containerColor = Color.Transparent,
                     ) { scope ->
-                        val backgroundColor = if (uiState.useMiuix) {
-                            MiuixTheme.colorScheme.surface
-                        } else {
-                            MaterialTheme.colorScheme.surfaceContainer
+                        val backgroundColor = when (uiState.uiStyle) {
+                            UiStyle.COUI -> COUITheme.colorScheme.surface
+                            UiStyle.MIUIX -> MiuixTheme.colorScheme.surface
+                            UiStyle.MATERIAL3 -> MaterialTheme.colorScheme.surfaceContainer
                         }
                         Box(
                             modifier = Modifier

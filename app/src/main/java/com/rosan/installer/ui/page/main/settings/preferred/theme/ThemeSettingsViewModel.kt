@@ -7,6 +7,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.rosan.installer.domain.settings.model.preferences.theme.UiStyle
 import com.rosan.installer.domain.settings.provider.SystemEnvProvider
 import com.rosan.installer.domain.settings.repository.AppSettingsRepository
 import com.rosan.installer.domain.settings.repository.BooleanSetting
@@ -70,6 +71,7 @@ class ThemeSettingsViewModel(
 
         ThemeSettingsState(
             showMiuixUI = prefs.showMiuixUI,
+            uiStyle = prefs.uiStyle,
             useBlur = prefs.useBlur,
             themeMode = prefs.themeMode,
             useAmoled = prefs.useAmoled,
@@ -78,6 +80,7 @@ class ThemeSettingsViewModel(
             useDynamicColor = prefs.useDynamicColor,
             useMiuixOs4 = prefs.useMiuixOs4,
             useMiuixMonet = prefs.useMiuixMonet,
+            useCouiMonet = prefs.useCouiMonet,
             useAppleFloatingBar = prefs.useAppleFloatingBar,
             seedColor = effectiveSeedColor,
             availableColors = availableColors,
@@ -97,7 +100,14 @@ class ThemeSettingsViewModel(
     fun dispatch(action: ThemeSettingsAction) {
         when (action) {
             is ThemeSettingsAction.ChangeUseMiuix -> viewModelScope.launch {
+                val style = if (action.useMiuix) UiStyle.MIUIX else UiStyle.MATERIAL3
                 updateSetting(BooleanSetting.UiUseMiuix, action.useMiuix)
+                updateSetting(StringSetting.UiStyle, style.name)
+            }
+
+            is ThemeSettingsAction.SetUiStyle -> viewModelScope.launch {
+                updateSetting(StringSetting.UiStyle, action.uiStyle.name)
+                updateSetting(BooleanSetting.UiUseMiuix, action.uiStyle == UiStyle.MIUIX)
             }
 
             is ThemeSettingsAction.SetUseBlur -> viewModelScope.launch { updateSetting(BooleanSetting.UiUseBlur, action.enable) }
@@ -128,6 +138,10 @@ class ThemeSettingsViewModel(
 
             is ThemeSettingsAction.SetUseMiuixMonet -> viewModelScope.launch {
                 updateSetting(BooleanSetting.UiUseMiuixMonet, action.use)
+            }
+
+            is ThemeSettingsAction.SetUseCouiMonet -> viewModelScope.launch {
+                updateSetting(BooleanSetting.UiUseCouiMonet, action.use)
             }
 
             is ThemeSettingsAction.SetUseAppleFloatingBar -> viewModelScope.launch {
