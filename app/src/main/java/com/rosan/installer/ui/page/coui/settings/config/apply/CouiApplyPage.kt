@@ -89,6 +89,7 @@ import io.github.suqi8.coui.kmp.basic.Text
 import io.github.suqi8.coui.kmp.icon.COUIIcons
 import io.github.suqi8.coui.kmp.icon.extended.Close
 import io.github.suqi8.coui.kmp.icon.extended.More
+import io.github.suqi8.coui.kmp.icon.line.ArrowUp
 import io.github.suqi8.coui.kmp.squircle.SquircleShape
 import io.github.suqi8.coui.kmp.squircle.isSquircleEnabled
 import io.github.suqi8.coui.kmp.theme.COUITheme
@@ -202,7 +203,7 @@ fun CouiApplyPage(id: Long, useBlur: Boolean, viewModel: ApplyViewModel = koinVi
                     },
                 ) {
                     Icon(
-                        imageVector = AppIcons.ArrowUp,
+                        imageVector = COUIIcons.Line.ArrowUp,
                         contentDescription = null,
                         tint = COUITheme.colorScheme.primary,
                     )

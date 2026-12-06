@@ -37,7 +37,6 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.rosan.installer.R
-import com.rosan.installer.ui.icons.AppIcons
 import com.rosan.installer.ui.navigation.LocalNavigator
 import com.rosan.installer.ui.navigation.MainPagerState
 import com.rosan.installer.ui.navigation.Route
@@ -235,7 +234,7 @@ fun CouiSettingsWideScreenLayout(
                                 onClick = { navigator.push(Route.EditConfig(-1)) },
                             ) {
                                 Icon(
-                                    imageVector = AppIcons.Add,
+                                    imageVector = COUIIcons.Add,
                                     modifier = Modifier.size(28.dp),
                                     contentDescription = stringResource(id = R.string.add),
                                     tint = COUITheme.colorScheme.onPrimary,

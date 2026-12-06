@@ -63,7 +63,6 @@ import com.rosan.installer.core.env.DeviceConfig
 import com.rosan.installer.domain.settings.model.app.NamedPackage
 import com.rosan.installer.domain.settings.model.app.SharedUid
 import com.rosan.installer.domain.settings.model.config.BiometricAuthMode
-import com.rosan.installer.ui.icons.AppIcons
 import com.rosan.installer.ui.navigation.LocalNavigator
 import com.rosan.installer.ui.navigation.Route
 import com.rosan.installer.ui.page.coui.widgets.CouiBackButton
@@ -89,6 +88,8 @@ import io.github.suqi8.coui.kmp.basic.Text
 import io.github.suqi8.coui.kmp.basic.TextField
 import io.github.suqi8.coui.kmp.basic.TextFieldMode
 import io.github.suqi8.coui.kmp.core.ExperimentalCOUIApi
+import io.github.suqi8.coui.kmp.icon.COUIIcons
+import io.github.suqi8.coui.kmp.icon.extended.Add
 import io.github.suqi8.coui.kmp.layout.AlertDialogButton
 import io.github.suqi8.coui.kmp.layout.DialogButtonBar
 import io.github.suqi8.coui.kmp.layout.DialogButtonBarAction
@@ -516,7 +517,7 @@ private fun CouiManagedPackagesWidget(
                 colors = ButtonDefaults.buttonColors(color = COUITheme.colorScheme.primaryContainer.copy(alpha = 0.25f)),
             ) {
                 Icon(
-                    imageVector = AppIcons.Add,
+                    imageVector = COUIIcons.Add,
                     contentDescription = null,
                     tint = COUITheme.colorScheme.primary,
                 )
@@ -672,7 +673,7 @@ private fun CouiManagedUidsWidget(
                 colors = ButtonDefaults.buttonColors(color = COUITheme.colorScheme.primaryContainer.copy(alpha = 0.25f)),
             ) {
                 Icon(
-                    imageVector = AppIcons.Add,
+                    imageVector = COUIIcons.Add,
                     contentDescription = null,
                     tint = COUITheme.colorScheme.primary,
                 )

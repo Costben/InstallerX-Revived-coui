@@ -16,9 +16,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import com.rosan.installer.R
-import com.rosan.installer.ui.icons.AppIcons
 import io.github.suqi8.coui.kmp.basic.Icon
 import io.github.suqi8.coui.kmp.basic.Text
+import io.github.suqi8.coui.kmp.icon.COUIIcons
+import io.github.suqi8.coui.kmp.icon.extended.ChevronForward
 import io.github.suqi8.coui.kmp.theme.COUITheme
 
 @Composable
@@ -54,7 +55,7 @@ internal fun CouiAdaptiveInfoRow(
                     textAlign = TextAlign.End,
                 )
                 Icon(
-                    imageVector = AppIcons.ArrowIndicator,
+                    imageVector = COUIIcons.ChevronForward,
                     contentDescription = "to",
                     tint = COUITheme.colorScheme.primary,
                     modifier = Modifier

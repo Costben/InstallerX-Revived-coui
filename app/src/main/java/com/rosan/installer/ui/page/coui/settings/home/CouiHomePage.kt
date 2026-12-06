@@ -34,7 +34,6 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -64,6 +63,8 @@ import io.github.suqi8.coui.kmp.basic.CardListPosition
 import io.github.suqi8.coui.kmp.basic.Icon
 import io.github.suqi8.coui.kmp.basic.SnackbarHostState
 import io.github.suqi8.coui.kmp.basic.Text
+import io.github.suqi8.coui.kmp.icon.COUIIcons
+import io.github.suqi8.coui.kmp.icon.extended.Link
 import io.github.suqi8.coui.kmp.theme.COUITheme
 import org.koin.androidx.compose.koinViewModel
 
@@ -213,7 +214,7 @@ fun CouiHomePage(
                         cardListPosition = CardListPosition.Full,
                         endActions = {
                             Icon(
-                                painter = painterResource(id = R.drawable.ic_link_icon),
+                                imageVector = COUIIcons.Link,
                                 contentDescription = null,
                                 tint = COUITheme.colorScheme.onSurfaceVariantActions,
                             )

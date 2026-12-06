@@ -81,7 +81,7 @@ import io.github.suqi8.coui.kmp.core.ExperimentalCOUIApi
 import io.github.suqi8.coui.kmp.icon.COUIIcons
 import io.github.suqi8.coui.kmp.icon.extended.Close
 import io.github.suqi8.coui.kmp.icon.extended.Delete
-import io.github.suqi8.coui.kmp.icon.extended.Tune
+import io.github.suqi8.coui.kmp.icon.line.Tune
 import io.github.suqi8.coui.kmp.layout.AlertDialogButton
 import io.github.suqi8.coui.kmp.theme.COUITheme
 import io.github.suqi8.coui.kmp.theme.LocalDismissState
@@ -129,7 +129,7 @@ fun CouiHistoryPage(
                     )
                     Box {
                         CouiToolbarActionButton(
-                            icon = COUIIcons.Tune,
+                            icon = COUIIcons.Line.Tune,
                             contentDescription = stringResource(R.string.history_recording),
                             onClick = { showHistoryMenu = !showHistoryMenu },
                         )

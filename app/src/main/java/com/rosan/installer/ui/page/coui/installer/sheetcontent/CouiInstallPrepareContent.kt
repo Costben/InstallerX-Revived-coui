@@ -57,7 +57,6 @@ import com.rosan.installer.domain.engine.model.packageinfo.sortedBest
 import com.rosan.installer.domain.engine.model.source.DataType
 import com.rosan.installer.domain.engine.usecase.AnalyzeInstallStateUseCase
 import com.rosan.installer.domain.settings.model.config.Authorizer
-import com.rosan.installer.ui.icons.AppIcons
 import com.rosan.installer.ui.page.coui.installer.components.CouiAdaptiveInfoRow
 import com.rosan.installer.ui.page.coui.installer.components.CouiAppInfoSlot
 import com.rosan.installer.ui.page.coui.installer.components.CouiInstallerButtonBar
@@ -85,6 +84,7 @@ import io.github.suqi8.coui.kmp.basic.Text
 import io.github.suqi8.coui.kmp.basic.TextButton
 import io.github.suqi8.coui.kmp.icon.COUIIcons
 import io.github.suqi8.coui.kmp.icon.extended.Back
+import io.github.suqi8.coui.kmp.icon.extended.ChevronForward
 import io.github.suqi8.coui.kmp.icon.extended.ExpandLess
 import io.github.suqi8.coui.kmp.icon.extended.ExpandMore
 import io.github.suqi8.coui.kmp.icon.extended.Settings
@@ -1014,7 +1014,7 @@ private fun CouiSdkInfoRow(
                 )
 
                 Icon(
-                    imageVector = AppIcons.ArrowIndicator,
+                    imageVector = COUIIcons.ChevronForward,
                     contentDescription = "to",
                     tint = COUITheme.colorScheme.primary,
                     modifier = Modifier
