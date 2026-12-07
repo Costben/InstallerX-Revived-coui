@@ -1,36 +1,11 @@
 name: Preview Release
 
 on:
-  push:
-    branches: [ "main" ]
-    # Build only when application code or build inputs change.
-    paths:
-      - 'app/src/**'
-      - 'app/build.gradle.kts'
-      - 'app-process/src/**'
-      - 'app-process/build.gradle.kts'
-      - 'hidden-api/src/**'
-      - 'hidden-api/build.gradle.kts'
-      - 'baselineprofile/src/**'
-      - 'baselineprofile/build.gradle.kts'
-      - 'build-plugins/src/**'
-      - 'build-plugins/build.gradle.kts'
-      - 'build-plugins/settings.gradle.kts'
-      - 'build.gradle.kts'
-      - 'settings.gradle.kts'
-      - 'gradle.properties'
-      - 'gradle/**'
-      - 'gradlew'
-      - 'gradlew.bat'
+  workflow_dispatch:
 
 jobs:
   build_and_prerelease:
     name: Build and Publish Preview
-    # Skip preview release for version bumps or explicitly skipped commits
-    if: |
-      !startsWith(github.event.head_commit.message, 'chore: bump version') &&
-      !startsWith(github.event.head_commit.message, 'chore(release)') &&
-      !contains(github.event.head_commit.message, '[skip preview]')
     runs-on: ubuntu-latest
     permissions:
       contents: write
