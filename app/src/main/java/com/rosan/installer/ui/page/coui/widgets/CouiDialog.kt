@@ -107,7 +107,7 @@ fun CouiUpdateDialog(showState: MutableState<Boolean>, onDismiss: () -> Unit) {
                     title = "GitHub",
                     cardListPosition = CardListPosition.Head,
                     onClick = {
-                        uriHandler.openUri("https://github.com/wxxsfxyzm/InstallerX-Revived/releases")
+                        uriHandler.openUri("https://github.com/Costben/InstallerX-Revived-coui/releases")
                         onDismiss()
                     },
                     endActions = {

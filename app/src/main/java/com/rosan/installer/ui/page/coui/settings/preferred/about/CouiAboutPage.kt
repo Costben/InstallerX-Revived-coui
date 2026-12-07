@@ -210,7 +210,7 @@ fun CouiAboutPage(
                         title = stringResource(R.string.get_source_code),
                         description = stringResource(R.string.get_source_code_detail),
                         cardListPosition = CardListPosition.Head,
-                        onClick = { uriHandler.openUri("https://github.com/wxxsfxyzm/InstallerX-Revived") },
+                        onClick = { uriHandler.openUri("https://github.com/Costben/InstallerX-Revived-coui") },
                     )
                     CouiNavigationItemWidget(
                         title = stringResource(R.string.open_source_license),
