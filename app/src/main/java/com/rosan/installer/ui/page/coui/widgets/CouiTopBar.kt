@@ -21,6 +21,8 @@ import io.github.suqi8.coui.kmp.basic.ScrollBehavior
 import io.github.suqi8.coui.kmp.basic.SmallTopAppBar
 import io.github.suqi8.coui.kmp.basic.SnackbarHost
 import io.github.suqi8.coui.kmp.basic.SnackbarHostState
+import io.github.suqi8.coui.kmp.basic.ToastHost
+import io.github.suqi8.coui.kmp.basic.ToastHostState
 import io.github.suqi8.coui.kmp.basic.ToolbarPosition
 import io.github.suqi8.coui.kmp.basic.TopAppBar
 import io.github.suqi8.coui.kmp.basic.TopAppBarSearchBar
@@ -42,6 +44,7 @@ fun CouiScaffold(
     useBlur: Boolean = true,
     containerColor: Color = AppBarBlurOverlayDefaults.containerColor(),
     snackbarHostState: SnackbarHostState? = null,
+    toastHostState: ToastHostState? = null,
     topBar: @Composable () -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
     floatingActionButton: @Composable () -> Unit = {},
@@ -61,44 +64,47 @@ fun CouiScaffold(
         LocalBlurEnabled provides useBlur,
         LocalBackdrop provides activeBackdrop,
     ) {
-        Scaffold(
-            modifier = modifier.fillMaxSize(),
-            topBar = {
-                CompositionLocalProvider(LocalBackdrop provides activeBackdrop) {
-                    topBar()
+        Box(modifier = Modifier.fillMaxSize()) {
+            Scaffold(
+                modifier = modifier.fillMaxSize(),
+                topBar = {
+                    CompositionLocalProvider(LocalBackdrop provides activeBackdrop) {
+                        topBar()
+                    }
+                },
+                bottomBar = {
+                    CompositionLocalProvider(LocalBackdrop provides activeBackdrop) {
+                        bottomBar()
+                    }
+                },
+                floatingActionButton = {
+                    CompositionLocalProvider(LocalBackdrop provides activeBackdrop) {
+                        floatingActionButton()
+                    }
+                },
+                floatingActionButtonPosition = floatingActionButtonPosition,
+                floatingToolbar = {
+                    CompositionLocalProvider(LocalBackdrop provides activeBackdrop) {
+                        floatingToolbar()
+                    }
+                },
+                floatingToolbarPosition = floatingToolbarPosition,
+                snackbarHost = {
+                    snackbarHostState?.let { SnackbarHost(state = it) }
+                },
+                containerColor = containerColor,
+                contentWindowInsets = contentWindowInsets,
+                edgeToEdge = true,
+            ) { innerPadding ->
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .then(if (useBlur) Modifier.layerBackdrop(barBackdrop) else Modifier),
+                ) {
+                    content(innerPadding)
                 }
-            },
-            bottomBar = {
-                CompositionLocalProvider(LocalBackdrop provides activeBackdrop) {
-                    bottomBar()
-                }
-            },
-            floatingActionButton = {
-                CompositionLocalProvider(LocalBackdrop provides activeBackdrop) {
-                    floatingActionButton()
-                }
-            },
-            floatingActionButtonPosition = floatingActionButtonPosition,
-            floatingToolbar = {
-                CompositionLocalProvider(LocalBackdrop provides activeBackdrop) {
-                    floatingToolbar()
-                }
-            },
-            floatingToolbarPosition = floatingToolbarPosition,
-            snackbarHost = {
-                snackbarHostState?.let { SnackbarHost(state = it) }
-            },
-            containerColor = containerColor,
-            contentWindowInsets = contentWindowInsets,
-            edgeToEdge = true,
-        ) { innerPadding ->
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .then(if (useBlur) Modifier.layerBackdrop(barBackdrop) else Modifier),
-            ) {
-                content(innerPadding)
             }
+            toastHostState?.let { ToastHost(state = it) }
         }
     }
 }

@@ -52,7 +52,7 @@ import io.github.suqi8.coui.kmp.basic.COUIScrollBehavior
 import io.github.suqi8.coui.kmp.basic.Card
 import io.github.suqi8.coui.kmp.basic.CardDefaults
 import io.github.suqi8.coui.kmp.basic.SmallTitle
-import io.github.suqi8.coui.kmp.basic.SnackbarHostState
+import io.github.suqi8.coui.kmp.basic.rememberToastHostState
 import io.github.suqi8.coui.kmp.core.ExperimentalCOUIApi
 import io.github.suqi8.coui.kmp.icon.COUIIcons
 import io.github.suqi8.coui.kmp.icon.extended.Close
@@ -70,7 +70,7 @@ fun CouiEditPage(id: Long? = null, viewModel: EditViewModel = koinViewModel { pa
     val state by viewModel.state.collectAsStateWithLifecycle()
     val dispatch = viewModel::dispatch
 
-    val snackBarHostState = remember { SnackbarHostState() }
+    val toastHostState = rememberToastHostState()
     val scrollBehavior = COUIScrollBehavior()
     val showUnsavedDialogState = remember { mutableStateOf(false) }
     val showAutoApproveSessionDialogState = remember { mutableStateOf(false) }
@@ -120,10 +120,7 @@ fun CouiEditPage(id: Long? = null, viewModel: EditViewModel = koinViewModel { pa
                             ?: event.message
                             ?: unknownErrorString
 
-                    snackBarHostState.showSnackbar(
-                        message = snackBarText,
-                        withDismissAction = true,
-                    )
+                    toastHostState.showToast(message = snackBarText)
                 }
 
                 is EditViewEvent.Saved -> navigator.pop()
@@ -137,7 +134,7 @@ fun CouiEditPage(id: Long? = null, viewModel: EditViewModel = koinViewModel { pa
     CouiScaffold(
         modifier = Modifier.imePadding(),
         useBlur = useBlur,
-        snackbarHostState = snackBarHostState,
+        toastHostState = toastHostState,
         topBar = {
             CouiSmallTopAppBar(
                 title = stringResource(id?.let { R.string.update } ?: R.string.add),
