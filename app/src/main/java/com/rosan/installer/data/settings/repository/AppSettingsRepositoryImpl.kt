@@ -6,6 +6,8 @@ import android.os.Build
 import androidx.datastore.preferences.core.Preferences
 import com.rosan.installer.core.env.AppConfig
 import com.rosan.installer.data.settings.local.datastore.AppDataStore
+import com.rosan.installer.data.settings.mapper.resolveUiFamily
+import com.rosan.installer.data.settings.mapper.toLegacyUseMiuix
 import com.rosan.installer.domain.device.provider.DeviceCapabilityProvider
 import com.rosan.installer.domain.settings.model.app.NamedPackage
 import com.rosan.installer.domain.settings.model.app.SharedUid
@@ -20,10 +22,12 @@ import com.rosan.installer.domain.settings.model.preferences.PredictiveBackAnima
 import com.rosan.installer.domain.settings.model.preferences.PredictiveBackExitDirection
 import com.rosan.installer.domain.settings.model.preferences.RootMode
 import com.rosan.installer.domain.settings.model.preferences.SmartAuthorizerPreferences
+import com.rosan.installer.domain.settings.model.preferences.theme.CouiOptions
+import com.rosan.installer.domain.settings.model.preferences.theme.MiuixOptions
 import com.rosan.installer.domain.settings.model.preferences.theme.PaletteStyle
 import com.rosan.installer.domain.settings.model.preferences.theme.ThemeColorSpec
 import com.rosan.installer.domain.settings.model.preferences.theme.ThemeMode
-import com.rosan.installer.domain.settings.model.preferences.theme.UiStyle
+import com.rosan.installer.domain.settings.model.preferences.theme.UiFamily
 import com.rosan.installer.domain.settings.repository.AppSettingsRepository
 import com.rosan.installer.domain.settings.repository.BooleanSetting
 import com.rosan.installer.domain.settings.repository.IntSetting
@@ -55,12 +59,10 @@ class AppSettingsRepositoryImpl(
             rawGithubUpdateChannel
         }
 
-        val hasLegacyMiuixKey = prefs.contains(AppDataStore.UI_USE_MIUIX)
-        val legacyUseMiuix = prefs[AppDataStore.UI_USE_MIUIX] ?: false
-        val uiStyle = UiStyle.fromValueOrDefault(
-            value = prefs[AppDataStore.UI_STYLE],
-            hasLegacyMiuixKey = hasLegacyMiuixKey,
-            legacyMiuix = legacyUseMiuix,
+        val uiFamily = resolveUiFamily(
+            storedFamily = prefs[AppDataStore.UI_FAMILY],
+            legacyUseMiuix = prefs[AppDataStore.UI_USE_MIUIX],
+            legacyUiStyle = prefs[AppDataStore.UI_STYLE],
         )
 
         // Map all preferences explicitly by key. Order no longer matters.
@@ -102,8 +104,7 @@ class AppSettingsRepositoryImpl(
                 value = prefs[AppDataStore.SMART_AUTHORIZER_CANDIDATES].orEmpty(),
                 isSessionInstallSupported = capabilityProvider.isSessionInstallSupported,
             ),
-            showMiuixUI = uiStyle == UiStyle.MIUIX,
-            uiStyle = uiStyle,
+            uiFamily = uiFamily,
             preferSystemIcon = prefs[AppDataStore.PREFER_SYSTEM_ICON_FOR_INSTALL] ?: false,
             showLauncherIcon = prefs[AppDataStore.SHOW_LAUNCHER_ICON] ?: true,
             userSetLSPosedActive = prefs[AppDataStore.USER_SET_LSPOSED_ACTIVE] ?: false,
@@ -171,21 +172,21 @@ class AppSettingsRepositoryImpl(
             ),
             colorSpec = ThemeColorSpec.fromValueOrDefault(prefs[AppDataStore.THEME_COLOR_SPEC] ?: ThemeColorSpec.SPEC_2025.name),
             useDynamicColor = prefs[AppDataStore.THEME_USE_DYNAMIC_COLOR] ?: true,
-            useMiuixOs4 = prefs[AppDataStore.UI_USE_MIUIX_OS4] ?: false,
-            useMiuixMonet = prefs[AppDataStore.UI_USE_MIUIX_MONET] ?: false,
-            useCouiMonet = prefs[AppDataStore.UI_USE_COUI_MONET] ?: false,
-            useCouiDialog = prefs[AppDataStore.UI_USE_COUI_DIALOG] ?: false,
+            miuixOptions = MiuixOptions(
+                useMonet = prefs[AppDataStore.UI_USE_MIUIX_MONET] ?: false,
+                useOs4 = prefs[AppDataStore.UI_USE_MIUIX_OS4] ?: false,
+            ),
+            couiOptions = CouiOptions(
+                useMonet = prefs[AppDataStore.UI_USE_COUI_MONET] ?: false,
+                useDialog = prefs[AppDataStore.UI_USE_COUI_DIALOG] ?: false,
+            ),
             useAppleFloatingBar = prefs[AppDataStore.UI_USE_APPLE_FLOATING_BAR] ?: false,
             seedColorInt = prefs[AppDataStore.THEME_SEED_COLOR] ?: DEFAULT_SEED_COLOR,
             wallpaperSeedColorInt = prefs[AppDataStore.THEME_WALLPAPER_SEED_COLOR] ?: 0,
             useDynColorFollowPkgIcon = prefs[AppDataStore.UI_DYN_COLOR_FOLLOW_PKG_ICON] ?: false,
             useDynColorFollowPkgIconForLiveActivity = prefs[AppDataStore.LIVE_ACTIVITY_DYN_COLOR_FOLLOW_PKG_ICON] ?: false,
-            // OS4 always uses blur; retain the stored preference for OS3, COUI, and Material 3.
-            useBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                (
-                    (uiStyle == UiStyle.MIUIX && prefs[AppDataStore.UI_USE_MIUIX_OS4] == true) ||
-                        (prefs[AppDataStore.UI_USE_BLUR] ?: true)
-                    ),
+            // Every UI family follows the stored preference; OS4 glass falls back to solid surfaces without blur.
+            useBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && (prefs[AppDataStore.UI_USE_BLUR] ?: true),
             predictiveBackAnimation = PredictiveBackAnimation.fromValueOrDefault(
                 prefs[AppDataStore.PREDICTIVE_BACK_ANIMATION] ?: PredictiveBackAnimation.MIUIX.value,
             ),
@@ -234,8 +235,9 @@ class AppSettingsRepositoryImpl(
 
     override suspend fun updateUninstallFlags(transform: (Int) -> Int) = appDataStore.updateUninstallFlags(transform)
 
+    override suspend fun putUiFamily(family: UiFamily) = appDataStore.putUiFamily(family.name, family.toLegacyUseMiuix())
+
     private fun stringKey(setting: StringSetting): Preferences.Key<String> = when (setting) {
-        StringSetting.UiStyle -> AppDataStore.UI_STYLE
         StringSetting.ThemeMode -> AppDataStore.THEME_MODE
         StringSetting.ThemePaletteStyle -> AppDataStore.THEME_PALETTE_STYLE
         StringSetting.ThemeColorSpec -> AppDataStore.THEME_COLOR_SPEC
@@ -276,8 +278,6 @@ class AppSettingsRepositoryImpl(
         BooleanSetting.ThemeUseAmoled -> AppDataStore.THEME_USE_AMOLED
 
         BooleanSetting.ThemeUseDynamicColor -> AppDataStore.THEME_USE_DYNAMIC_COLOR
-
-        BooleanSetting.UiUseMiuix -> AppDataStore.UI_USE_MIUIX
 
         BooleanSetting.UiUseMiuixOs4 -> AppDataStore.UI_USE_MIUIX_OS4
 

@@ -8,8 +8,6 @@ import androidx.activity.compose.LocalActivity
 import androidx.annotation.RequiresApi
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
-import androidx.compose.material3.MaterialExpressiveTheme
-import androidx.compose.material3.MotionScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -21,29 +19,20 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.res.colorResource
 import androidx.core.view.WindowCompat
+import com.rosan.installer.domain.settings.model.preferences.ThemeState
+import com.rosan.installer.domain.settings.model.preferences.theme.CouiOptions
+import com.rosan.installer.domain.settings.model.preferences.theme.MiuixOptions
 import com.rosan.installer.domain.settings.model.preferences.theme.PaletteStyle
 import com.rosan.installer.domain.settings.model.preferences.theme.ThemeColorSpec
 import com.rosan.installer.domain.settings.model.preferences.theme.ThemeMode
-import com.rosan.installer.domain.settings.model.preferences.theme.UiStyle
-import com.rosan.installer.ui.theme.material.animateAsState
-import com.rosan.installer.ui.theme.material.dynamicColorScheme
-import io.github.suqi8.coui.kmp.blur.LocalBlurEnabled
-import io.github.suqi8.coui.kmp.squircle.LocalSquircleEnabled
-import io.github.suqi8.coui.kmp.theme.COUITheme
-import io.github.suqi8.coui.kmp.theme.ColorSchemeMode as CouiColorSchemeMode
-import io.github.suqi8.coui.kmp.theme.ThemeColorSpec as CouiColorSpec
-import io.github.suqi8.coui.kmp.theme.ThemeController as CouiThemeController
-import io.github.suqi8.coui.kmp.theme.ThemePaletteStyle as CouiPaletteStyle
+import com.rosan.installer.domain.settings.model.preferences.theme.UiFamily
+import com.rosan.installer.ui.core.color.ColorThemeConfig
+import com.rosan.installer.ui.core.color.rememberColorScheme
+import com.rosan.installer.ui.family.host
 import top.yukonga.miuix.kmp.material.isRenderEffectSupported
-import top.yukonga.miuix.kmp.theme.ColorSchemeMode
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.theme.ThemeColorSpec as MiuixColorSpec
-import top.yukonga.miuix.kmp.theme.ThemeController
-import top.yukonga.miuix.kmp.theme.ThemePaletteStyle as MiuixPaletteStyle
 
-private val LocalUiStyle = staticCompositionLocalOf { UiStyle.COUI }
+private val LocalUiFamily = staticCompositionLocalOf { UiFamily.COUI }
 private val LocalUseMiuixOs4 = staticCompositionLocalOf { false }
 private val LocalIsDark = staticCompositionLocalOf { false }
 private val LocalPaletteStyle = staticCompositionLocalOf { PaletteStyle.Expressive }
@@ -52,15 +41,18 @@ private val LocalSeedColor = staticCompositionLocalOf { Color.Unspecified }
 private val LocalThemeMode = staticCompositionLocalOf { ThemeMode.SYSTEM }
 private val LocalUseMiuixMonet = staticCompositionLocalOf { false }
 private val LocalUseCouiMonet = staticCompositionLocalOf { false }
+private val LocalUseBlur = staticCompositionLocalOf { Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU }
 private val LocalUseDynamicColor = staticCompositionLocalOf { false }
 
 val LocalInstallerColorScheme = staticCompositionLocalOf<ColorScheme> { error("No ColorScheme provided") }
+private val LocalColorThemeConfig = staticCompositionLocalOf<ColorThemeConfig> { error("No ColorThemeConfig provided") }
 
 object InstallerTheme {
-    val uiStyle: UiStyle
+    val uiFamily: UiFamily
         @Composable @ReadOnlyComposable
-        get() = LocalUiStyle.current
+        get() = LocalUiFamily.current
 
+    /** Whether the Miuix OS4 style is active after checking the UI family, the option, and device support. */
     val useMiuixOs4: Boolean
         @Composable @ReadOnlyComposable
         get() = LocalUseMiuixOs4.current
@@ -68,6 +60,11 @@ object InstallerTheme {
     val colorScheme: ColorScheme
         @Composable @ReadOnlyComposable
         get() = LocalInstallerColorScheme.current
+
+    /** Color input shared by every UI family. */
+    val colorConfig: ColorThemeConfig
+        @Composable @ReadOnlyComposable
+        get() = LocalColorThemeConfig.current
 
     val isDark: Boolean
         @Composable @ReadOnlyComposable
@@ -97,6 +94,10 @@ object InstallerTheme {
         @Composable @ReadOnlyComposable
         get() = LocalUseCouiMonet.current
 
+    val useBlur: Boolean
+        @Composable @ReadOnlyComposable
+        get() = LocalUseBlur.current
+
     val useDynamicColor: Boolean
         @Composable @ReadOnlyComposable
         get() = LocalUseDynamicColor.current
@@ -104,17 +105,15 @@ object InstallerTheme {
 
 @Composable
 fun InstallerTheme(
-    useMiuix: Boolean,
-    uiStyle: UiStyle = if (useMiuix) UiStyle.MIUIX else UiStyle.MATERIAL3,
+    uiFamily: UiFamily,
+    miuixOptions: MiuixOptions,
+    couiOptions: CouiOptions = CouiOptions(),
     themeMode: ThemeMode,
     paletteStyle: PaletteStyle,
     colorSpec: ThemeColorSpec,
     useDynamicColor: Boolean,
-    useMiuixMonet: Boolean,
-    useCouiMonet: Boolean = false,
     seedColor: Color,
     useAmoled: Boolean = false,
-    useMiuixOs4: Boolean = false,
     useBlur: Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU,
     content: @Composable () -> Unit,
 ) {
@@ -124,54 +123,96 @@ fun InstallerTheme(
         }
     }
 
+    ProvideInstallerTheme(
+        uiFamily = uiFamily,
+        miuixOptions = miuixOptions,
+        couiOptions = couiOptions,
+        themeMode = themeMode,
+        paletteStyle = paletteStyle,
+        colorSpec = colorSpec,
+        useDynamicColor = useDynamicColor,
+        seedColor = seedColor,
+        useAmoled = useAmoled,
+        useBlur = useBlur,
+    ) {
+        UpdateStatusBarAppearance(InstallerTheme.isDark)
+        uiFamily.host().rememberPageTheme(useAmoled).apply {
+            preservedContent(content)
+        }
+    }
+}
+
+internal typealias SettingsPageTheme = @Composable (content: @Composable () -> Unit) -> Unit
+
+/** Keep theme preferences and the palette above navigation, and apply the UI family inside each entry. */
+@Composable
+internal fun InstallerSettingsTheme(
+    settings: ThemeState,
+    content: @Composable (backdropColor: Color, pageTheme: SettingsPageTheme) -> Unit,
+) {
+    ProvideInstallerTheme(
+        uiFamily = settings.uiFamily,
+        miuixOptions = settings.miuixOptions,
+        couiOptions = settings.couiOptions,
+        themeMode = settings.themeMode,
+        paletteStyle = settings.paletteStyle,
+        colorSpec = settings.colorSpec,
+        useDynamicColor = settings.useDynamicColor,
+        seedColor = Color(settings.seedColor),
+        useAmoled = settings.useAmoled,
+        useBlur = settings.useBlur,
+    ) {
+        UpdateStatusBarAppearance(InstallerTheme.isDark)
+        val pageTheme = settings.uiFamily.host().rememberPageTheme(settings.useAmoled)
+        content(pageTheme.backdropColor, pageTheme.apply)
+    }
+}
+
+@Composable
+private fun ProvideInstallerTheme(
+    uiFamily: UiFamily,
+    miuixOptions: MiuixOptions,
+    couiOptions: CouiOptions,
+    themeMode: ThemeMode,
+    paletteStyle: PaletteStyle,
+    colorSpec: ThemeColorSpec,
+    useDynamicColor: Boolean,
+    seedColor: Color,
+    useAmoled: Boolean = false,
+    useBlur: Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU,
+    content: @Composable () -> Unit,
+) {
     val isDark = when (themeMode) {
         ThemeMode.LIGHT -> false
         ThemeMode.DARK -> true
         ThemeMode.SYSTEM -> isSystemInDarkTheme()
     }
 
-    val keyColor = if (useDynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        colorResource(id = android.R.color.system_accent1_500)
-    } else {
-        seedColor
-    }
-
-    // 1. Generate the base scheme with spec support
-    val baseColorScheme = remember(keyColor, isDark, paletteStyle, colorSpec) {
-        dynamicColorScheme(
-            keyColor = keyColor,
-            isDark = isDark,
-            style = paletteStyle,
-            colorSpec = colorSpec,
-        )
-    }
-
-    // Only callers that opt in use AMOLED backgrounds, and only in dark mode.
-    val colorScheme = if (useAmoled && isDark) {
-        baseColorScheme.copy(
-            background = Color.Black,
-            surface = Color.Black,
-            surfaceContainer = Color.Black,
-        )
-    } else {
-        baseColorScheme
-    }
-
-    // 2. Wrap it with smooth transitions
-    val animatedColorScheme = colorScheme.animateAsState()
+    val colorConfig = colorThemeConfig(
+        themeMode = themeMode,
+        isDark = isDark,
+        seedColor = seedColor,
+        useDynamicColor = useDynamicColor,
+        paletteStyle = paletteStyle,
+        colorSpec = colorSpec,
+        useAmoled = useAmoled,
+    )
+    val colorScheme = rememberColorScheme(colorConfig)
 
     CompositionLocalProvider(
-        LocalUiStyle provides uiStyle,
         LocalUseMiuixOs4 provides (
-            uiStyle == UiStyle.MIUIX && useMiuixOs4 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && isRenderEffectSupported()
+            uiFamily == UiFamily.MIUIX && miuixOptions.useOs4 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && isRenderEffectSupported()
             ),
         LocalIsDark provides isDark,
         LocalPaletteStyle provides paletteStyle,
         LocalSeedColor provides seedColor,
-        LocalInstallerColorScheme provides animatedColorScheme,
+        LocalInstallerColorScheme provides colorScheme,
+        LocalColorThemeConfig provides colorConfig,
         LocalThemeMode provides themeMode,
-        LocalUseMiuixMonet provides useMiuixMonet,
-        LocalUseCouiMonet provides useCouiMonet,
+        LocalUiFamily provides uiFamily,
+        LocalUseMiuixMonet provides miuixOptions.useMonet,
+        LocalUseCouiMonet provides couiOptions.useMonet,
+        LocalUseBlur provides useBlur,
         LocalUseDynamicColor provides useDynamicColor,
         LocalThemeColorSpec provides colorSpec,
     ) {
@@ -179,272 +220,19 @@ fun InstallerTheme(
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             NavigationBarContrastHandler()
         }
-
-        when (uiStyle) {
-            UiStyle.MIUIX -> {
-                InstallerMiuixTheme(
-                    darkTheme = isDark,
-                    themeMode = themeMode,
-                    useDynamicColor = useDynamicColor,
-                    useMiuixMonet = useMiuixMonet,
-                    seedColor = seedColor,
-                    paletteStyle = paletteStyle,
-                    colorSpec = colorSpec,
-                ) {
-                    val colors = MiuixTheme.colorScheme
-                    // Keep the controller's dynamic-color mode and the card palette intact.
-                    MiuixTheme(
-                        colors = if (useAmoled && isDark) colors.copy(surface = Color.Black) else colors,
-                    ) {
-                        preservedContent(content)
-                    }
-                }
-            }
-
-            UiStyle.COUI -> {
-                InstallerCouiTheme(
-                    darkTheme = isDark,
-                    themeMode = themeMode,
-                    colorScheme = animatedColorScheme,
-                    useDynamicColor = useDynamicColor,
-                    useCouiMonet = useCouiMonet,
-                    useAmoled = useAmoled,
-                    useBlur = useBlur,
-                    seedColor = seedColor,
-                    paletteStyle = paletteStyle,
-                    colorSpec = colorSpec,
-                ) {
-                    preservedContent(content)
-                }
-            }
-
-            UiStyle.MATERIAL3 -> {
-                InstallerMaterialExpressiveTheme(
-                    darkTheme = isDark,
-                    colorScheme = animatedColorScheme,
-                ) {
-                    preservedContent(content)
-                }
-            }
-        }
+        content()
     }
 }
 
 @Composable
-fun InstallerCouiTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
-    themeMode: ThemeMode,
-    colorScheme: ColorScheme,
-    useCouiMonet: Boolean,
-    useDynamicColor: Boolean = false,
-    useAmoled: Boolean = false,
-    useBlur: Boolean = true,
-    compatStatusBarColor: Boolean = true,
-    seedColor: Color,
-    paletteStyle: PaletteStyle,
-    colorSpec: ThemeColorSpec,
-    content: @Composable () -> Unit,
-) {
-    if (compatStatusBarColor) {
-        val view = LocalView.current
-        if (!view.isInEditMode) {
-            SideEffect {
-                val window = (view.context as ComponentActivity).window
-                WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !darkTheme
-            }
+private fun UpdateStatusBarAppearance(darkTheme: Boolean) {
+    val view = LocalView.current
+    if (!view.isInEditMode) {
+        SideEffect {
+            val window = (view.context as ComponentActivity).window
+            WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !darkTheme
         }
     }
-
-    val controller = if (useCouiMonet) {
-        val keyColor = if (useDynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            colorResource(id = android.R.color.system_accent1_500)
-        } else {
-            seedColor
-        }
-
-        val colorSchemeMode = when (themeMode) {
-            ThemeMode.SYSTEM -> CouiColorSchemeMode.MonetSystem
-            ThemeMode.LIGHT -> CouiColorSchemeMode.MonetLight
-            ThemeMode.DARK -> CouiColorSchemeMode.MonetDark
-        }
-
-        val style = when (paletteStyle) {
-            PaletteStyle.TonalSpot -> CouiPaletteStyle.TonalSpot
-            PaletteStyle.Neutral -> CouiPaletteStyle.Neutral
-            PaletteStyle.Vibrant -> CouiPaletteStyle.Vibrant
-            PaletteStyle.Expressive -> CouiPaletteStyle.Expressive
-            PaletteStyle.Rainbow -> CouiPaletteStyle.Rainbow
-            PaletteStyle.FruitSalad -> CouiPaletteStyle.FruitSalad
-            PaletteStyle.Monochrome -> CouiPaletteStyle.Monochrome
-            PaletteStyle.Fidelity -> CouiPaletteStyle.Fidelity
-            PaletteStyle.Content -> CouiPaletteStyle.Content
-            PaletteStyle.Cmf -> CouiPaletteStyle.Expressive
-        }
-
-        val preferredColorSpec = when (colorSpec) {
-            ThemeColorSpec.SPEC_2021 -> CouiColorSpec.Spec2021
-            else -> CouiColorSpec.Spec2025
-        }
-
-        remember(colorSchemeMode, keyColor, style, preferredColorSpec, darkTheme) {
-            CouiThemeController(
-                colorSchemeMode = colorSchemeMode,
-                keyColor = keyColor,
-                paletteStyle = style,
-                colorSpec = preferredColorSpec,
-                isDark = darkTheme,
-            )
-        }
-    } else {
-        val colorSchemeMode = when (themeMode) {
-            ThemeMode.SYSTEM -> CouiColorSchemeMode.System
-            ThemeMode.LIGHT -> CouiColorSchemeMode.Light
-            ThemeMode.DARK -> CouiColorSchemeMode.Dark
-        }
-
-        remember(colorSchemeMode, darkTheme) {
-            CouiThemeController(
-                colorSchemeMode = colorSchemeMode,
-                isDark = darkTheme,
-            )
-        }
-    }
-
-    MaterialExpressiveTheme(
-        colorScheme = colorScheme,
-        motionScheme = MotionScheme.expressive(),
-        typography = Typography,
-    ) {
-        COUITheme(controller = controller) {
-            val colors = COUITheme.colorScheme
-            val resolvedColors = if (useAmoled && darkTheme) {
-                colors.copy(surface = Color.Black, background = Color.Black)
-            } else {
-                colors
-            }
-            CompositionLocalProvider(
-                LocalBlurEnabled provides (useBlur && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU),
-                LocalSquircleEnabled provides true,
-            ) {
-                COUITheme(colors = resolvedColors) {
-                    content()
-                }
-            }
-        }
-    }
-}
-
-@Composable
-fun InstallerMaterialExpressiveTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
-    colorScheme: ColorScheme,
-    compatStatusBarColor: Boolean = true,
-    content: @Composable () -> Unit,
-) {
-    if (compatStatusBarColor) {
-        val view = LocalView.current
-        if (!view.isInEditMode) {
-            SideEffect {
-                val window = (view.context as ComponentActivity).window
-                WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !darkTheme
-            }
-        }
-    }
-
-    // Applies Material 3 Expressive defaults including the expressive MotionScheme
-    MaterialExpressiveTheme(
-        colorScheme = colorScheme,
-        motionScheme = MotionScheme.expressive(),
-        typography = Typography,
-        content = content,
-    )
-}
-
-@Composable
-fun InstallerMiuixTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
-    themeMode: ThemeMode,
-    useMiuixMonet: Boolean,
-    useDynamicColor: Boolean = false,
-    compatStatusBarColor: Boolean = true,
-    seedColor: Color,
-    paletteStyle: PaletteStyle,
-    colorSpec: ThemeColorSpec,
-    content: @Composable () -> Unit,
-) {
-    if (compatStatusBarColor) {
-        val view = LocalView.current
-        if (!view.isInEditMode) {
-            SideEffect {
-                val window = (view.context as ComponentActivity).window
-                WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !darkTheme
-            }
-        }
-    }
-
-    val controller = if (useMiuixMonet) {
-        // --- Monet Engine Path ---
-        val keyColor = if (useDynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            colorResource(id = android.R.color.system_accent1_500)
-        } else {
-            seedColor
-        }
-
-        val colorSchemeMode = when (themeMode) {
-            ThemeMode.SYSTEM -> ColorSchemeMode.MonetSystem
-            ThemeMode.LIGHT -> ColorSchemeMode.MonetLight
-            ThemeMode.DARK -> ColorSchemeMode.MonetDark
-        }
-
-        val style = when (paletteStyle) {
-            PaletteStyle.TonalSpot -> MiuixPaletteStyle.TonalSpot
-            PaletteStyle.Neutral -> MiuixPaletteStyle.Neutral
-            PaletteStyle.Vibrant -> MiuixPaletteStyle.Vibrant
-            PaletteStyle.Expressive -> MiuixPaletteStyle.Expressive
-            PaletteStyle.Rainbow -> MiuixPaletteStyle.Rainbow
-            PaletteStyle.FruitSalad -> MiuixPaletteStyle.FruitSalad
-            PaletteStyle.Monochrome -> MiuixPaletteStyle.Monochrome
-            PaletteStyle.Fidelity -> MiuixPaletteStyle.Fidelity
-            PaletteStyle.Content -> MiuixPaletteStyle.Content
-            PaletteStyle.Cmf -> MiuixPaletteStyle.Cmf
-        }
-
-        // Pass the saved preference; Miuix resolves palette support and forces SPEC_2026 for Cmf.
-        // SPEC_2026 is only an effective spec in our UI, so fall back to the default preference.
-        val preferredColorSpec = when (colorSpec) {
-            ThemeColorSpec.SPEC_2021 -> MiuixColorSpec.Spec2021
-            else -> MiuixColorSpec.Spec2025
-        }
-
-        remember(colorSchemeMode, keyColor, paletteStyle, preferredColorSpec, darkTheme) {
-            ThemeController(
-                colorSchemeMode = colorSchemeMode,
-                keyColor = keyColor,
-                paletteStyle = style,
-                colorSpec = preferredColorSpec,
-                isDark = darkTheme,
-            )
-        }
-    } else {
-        // --- Default Miuix Theme Path ---
-        val colorSchemeMode = when (themeMode) {
-            ThemeMode.SYSTEM -> ColorSchemeMode.System
-            ThemeMode.LIGHT -> ColorSchemeMode.Light
-            ThemeMode.DARK -> ColorSchemeMode.Dark
-        }
-
-        remember(colorSchemeMode, darkTheme) {
-            ThemeController(
-                colorSchemeMode = colorSchemeMode,
-                isDark = darkTheme,
-            )
-        }
-    }
-
-    MiuixTheme(
-        controller = controller,
-        content = content,
-    )
 }
 
 @RequiresApi(Build.VERSION_CODES.Q)
